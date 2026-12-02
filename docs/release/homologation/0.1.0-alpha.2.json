@@ -1,0 +1,44 @@
+{
+  "schema": "livedock.android.homologation/v1",
+  "status": "approved-with-caveats",
+  "approved_at": "2026-11-27",
+  "recorded_at": "2026-11-27T17:37:41Z",
+  "artifact": {
+    "file": "livedock-app-0.1.0-alpha.2-release.apk",
+    "size_bytes": 1871515,
+    "sha256": "1dddd6823eed9b3545b01b95f0d61471002e05f42e518a40432abcff464d0535"
+  },
+  "identity": {
+    "application_id": "app.livedock.android",
+    "version_name": "0.1.0-alpha.2",
+    "version_code": 2,
+    "label": "LiveDock",
+    "min_sdk": 31,
+    "target_sdk": 34
+  },
+  "signing": {
+    "scheme": "APK Signature Scheme v3",
+    "certificate_sha256": "ce48ca3574bc1aee866d6016c4915afde8fe53dbc659150817d766bfac36a17b",
+    "certificate_file": "docs/release/livedock-release-cert.pem",
+    "fingerprint_file": "docs/release/android-release-cert.sha256"
+  },
+  "device": {
+    "model": "reference Android tablet",
+    "installation": "In-place update from Alpha.1 using the signed APK downloaded from Gitea Releases."
+  },
+  "evidence": [
+    "Gitea native candidate run 114, commit 9dd1dac",
+    "Signed APK checksum verified after download",
+    "ADB in-place installation successful",
+    "Maintainer confirmed icon, session persistence, camera catalog, playback and version"
+  ],
+  "caveats": [
+    "Previous Alpha.1 limitations were not comprehensively retested.",
+    "Additional corrections deferred to a subsequent release.",
+    "No independent security audit performed."
+  ],
+  "promotion": {
+    "allowed_next_state": "homologated-artifact",
+    "official_release": false
+  }
+}

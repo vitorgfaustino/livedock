@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-labelledby="title desc">
+  <title id="title">LiveDock symbol</title>
+  <desc id="desc">Three rounded panels and a green playback panel arranged in a two by two dock grid.</desc>
+  <defs>
+    <mask id="play-cutout">
+      <rect width="1024" height="1024" fill="#fff"/>
+      <path d="M 673.4 642.0 L 673.4 802.0 L 798.4 722.0 Z" fill="#000"/>
+    </mask>
+  </defs>
+  <rect x="128" y="128" width="348" height="348" rx="84" fill="#F3F6F8"/>
+  <rect x="548" y="128" width="348" height="348" rx="84" fill="#F3F6F8"/>
+  <rect x="128" y="548" width="348" height="348" rx="84" fill="#F3F6F8"/>
+  <rect x="548" y="548" width="348" height="348" rx="84" fill="#00CC66" mask="url(#play-cutout)"/>
+</svg>

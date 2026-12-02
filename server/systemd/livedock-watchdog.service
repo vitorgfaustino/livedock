@@ -1,0 +1,50 @@
+[Unit]
+Description=LiveDock operational media watchdog
+Documentation=https://github.com/livedock/livedock
+After=local-fs.target livedock-server.service
+StartLimitIntervalSec=60
+StartLimitBurst=5
+
+[Service]
+Type=simple
+User=livedock-watchdog
+Group=livedock-watchdog
+SupplementaryGroups=livedock-db
+WorkingDirectory=/var/lib/livedock-watchdog
+Environment=LIVEDOCK_WATCHDOG_DB=/var/lib/livedock/livedock.db
+Environment=LIVEDOCK_WATCHDOG_STATE_DIR=/var/lib/livedock-watchdog
+Environment=LIVEDOCK_WATCHDOG_RUNTIME_DIR=/run/livedock-watchdog
+Environment=LIVEDOCK_WATCHDOG_TOLERANCE=30s
+Environment=LIVEDOCK_WATCHDOG_API_ADDR=127.0.0.1:9997
+ExecStart=/opt/livedock/livedock-watchdog run
+Restart=on-failure
+RestartSec=2s
+TimeoutStopSec=10s
+UMask=0027
+NoNewPrivileges=true
+PrivateDevices=true
+PrivateTmp=true
+ProtectClock=true
+ProtectControlGroups=true
+ProtectHome=true
+ProtectHostname=true
+ProtectKernelModules=true
+ProtectKernelTunables=true
+ProtectSystem=strict
+ProtectProc=invisible
+ProcSubset=pid
+ReadOnlyPaths=-/var/lib/livedock/livedock.db -/var/lib/livedock/livedock.db-wal -/var/lib/livedock/livedock.db-shm
+ReadWritePaths=/var/lib/livedock-watchdog /run/livedock-watchdog
+RestrictAddressFamilies=AF_UNIX AF_NETLINK
+RestrictNamespaces=true
+RestrictRealtime=true
+RestrictSUIDSGID=true
+LockPersonality=true
+CapabilityBoundingSet=
+AmbientCapabilities=
+MemoryMax=64M
+TasksMax=32
+SyslogIdentifier=livedock-watchdog
+
+[Install]
+WantedBy=multi-user.target

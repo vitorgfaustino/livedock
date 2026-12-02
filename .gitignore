@@ -1,0 +1,75 @@
+# macOS
+.DS_Store
+
+# IDEs and editors
+.idea/
+*.iml
+*.swp
+.vscode/
+
+# Gradle and Android build output
+.gradle/
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/captures/
+android/.externalNativeBuild/
+android/.cxx/
+*.apk
+*.aab
+*.ap_
+*.dex
+*.class
+
+# Compiled artifacts kept outside the repository history
+/artifacts/
+
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+*.jks
+*.keystore
+*.p12
+*.pem
+!docs/release/livedock-release-cert.pem
+*.key
+**/local.properties
+
+# MediaMTX auto-generated fixture certificate (must stay outside the repository)
+/auto.key
+/auto.crt
+**/secrets.properties
+private/
+
+# Private evidence and raw device captures
+reports/**/raw/
+reports/**/logs/
+reports/**/screens/
+reports/**/pre-state/
+reports/**/tests/
+reports/**/artifacts/*.apk
+reports/phase03/endpoints.local
+
+# Logs, backups and dumps
+*.log
+*.bak
+*.orig
+*.dump
+*.dmp
+
+# Python
+__pycache__/
+*.pyc
+
+# Gateway local configuration, binaries and runtime
+/gateway/config/*.local.yml
+/gateway/config/mediamtx.local.yml
+/gateway/runtime/
+/gateway/tests/runtime/
+/gateway/bin/
+
+# LiveDock Server build output
+/server/dist/
+/server/livedock-server

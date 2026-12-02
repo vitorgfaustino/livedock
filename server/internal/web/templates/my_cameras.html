@@ -1,0 +1,22 @@
+{{define "content"}}
+<div class="page-head">
+  <div>
+    <h1>Minhas câmeras</h1>
+    <p class="muted">Endpoints autorizados para o seu usuário. Use a senha do Gateway fornecida pelo administrador.</p>
+  </div>
+</div>
+{{if .Data.Cameras}}
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Câmera</th><th>Endpoint</th><th>Estado</th></tr></thead>
+  <tbody>
+  {{range .Data.Cameras}}
+    <tr><td><strong>{{.Name}}</strong><br><code>{{.Path}}</code></td><td><code>{{.Endpoint}}</code></td><td><span class="badge {{if .Enabled}}ok{{else}}off{{end}}">{{if .Enabled}}ativa{{else}}desativada{{end}}</span></td></tr>
+  {{end}}
+  </tbody>
+</table>
+</div>
+{{else}}
+<div class="empty"><p>Nenhuma câmera autorizada para este usuário.</p></div>
+{{end}}
+{{end}}

@@ -1,0 +1,188 @@
+name: LiveDock Candidate Build
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Release version, for example 0.1.0-alpha.2'
+        required: true
+        default: '0.1.0-alpha.2'
+        type: string
+      channel:
+        description: 'Channel: alpha-internal, beta or stable'
+        required: true
+        default: 'alpha-internal'
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: livedock-candidate-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  GOTOOLCHAIN: local
+  LIVEDOCK_PUBLIC_REPOSITORY: vitorgfaustino/livedock
+  LIVEDOCK_PUBLIC_REF: refs/heads/main
+
+jobs:
+  policy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955 # v4.3.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-go@f111f3307d8850f501ac008e886eec1fd1932a34 # v5.3.0
+        with:
+          go-version: '1.26.11'
+          cache: false
+      - name: Candidate context and version policy
+        run: |
+          scripts/ci/check-context.sh candidate
+          scripts/ci/check-tool-versions.sh
+          scripts/ci/check-workflows.sh
+          scripts/ci/check-scripts.sh
+          version='${{ github.event.inputs.version }}'
+          channel='${{ github.event.inputs.channel }}'
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[A-Za-z0-9.-]+)?$ ]] || { echo "invalid version" >&2; exit 1; }
+          [[ "$channel" =~ ^(alpha-internal|beta|stable)$ ]] || { echo "invalid channel" >&2; exit 1; }
+          git diff --check
+      - name: actionlint
+        run: go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.7
+
+  server:
+    needs: policy
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955 # v4.3.0
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: actions/setup-go@f111f3307d8850f501ac008e886eec1fd1932a34 # v5.3.0
+        with:
+          go-version: '1.26.11'
+          cache: false
+      - name: Build Server binaries and native bundles
+        env:
+          MEDIAMTX_CACHE: /tmp/livedock-mediamtx-${{ github.run_id }}
+        run: |
+          scripts/ci/build-server-candidate.sh \
+            --version '${{ github.event.inputs.version }}' \
+            --out /tmp/livedock-candidate-${{ github.run_id }}
+      - name: Upload Server candidate
+        uses: actions/upload-artifact@65c4c4a1ddee5b72f698fdd19549f0f0fb45cf08 # v4.6.0
+        with:
+          name: server-candidate
+          path: /tmp/livedock-candidate-${{ github.run_id }}/server
+          retention-days: 14
+
+  android:
+    needs: policy
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955 # v4.3.0
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: actions/setup-java@7a6d8a8234af8eb26422e24e3006232cccaa061b # v4.6.0
+        with:
+          distribution: temurin
+          java-version: '17.0.13+11'
+      - uses: android-actions/setup-android@07976c6290703d34c16d382cb36445f98bb43b1f # v3.2.0
+        with:
+          packages: platforms;android-35 build-tools;35.0.0
+      - name: Build Android candidate
+        run: |
+          export GRADLE_USER_HOME="/tmp/livedock-gradle-${GITHUB_RUN_ID}"
+          scripts/ci/build-android-candidate.sh \
+            --out /tmp/livedock-candidate-${{ github.run_id }}
+      - name: Upload Android candidate
+        uses: actions/upload-artifact@65c4c4a1ddee5b72f698fdd19549f0f0fb45cf08 # v4.6.0
+        with:
+          name: android-candidate
+          path: /tmp/livedock-candidate-${{ github.run_id }}/android
+          retention-days: 14
+
+  docker:
+    needs: server
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955 # v4.3.0
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Download Server candidate
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: server-candidate
+          path: /tmp/livedock-candidate-${{ github.run_id }}/server
+      - name: Build local Docker images
+        run: |
+          scripts/ci/build-docker-candidate.sh \
+            --version '${{ github.event.inputs.version }}' \
+            --out /tmp/livedock-candidate-${{ github.run_id }}
+      - name: Upload Docker candidate
+        uses: actions/upload-artifact@65c4c4a1ddee5b72f698fdd19549f0f0fb45cf08 # v4.6.0
+        with:
+          name: docker-candidate
+          path: /tmp/livedock-candidate-${{ github.run_id }}/docker
+          retention-days: 14
+
+  assemble:
+    needs: [android, server, docker]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955 # v4.3.0
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: actions/setup-go@f111f3307d8850f501ac008e886eec1fd1932a34 # v5.3.0
+        with:
+          go-version: '1.26.11'
+          cache: false
+      - uses: actions/setup-python@0b93645e9fea7318ecaed2b359559ac225c90a2b # v5.3.0
+        with:
+          python-version: '3.12.7'
+      - name: Download Android candidate
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: android-candidate
+          path: /tmp/livedock-candidate-${{ github.run_id }}/android
+      - name: Download Server candidate
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: server-candidate
+          path: /tmp/livedock-candidate-${{ github.run_id }}/server
+      - name: Download Docker candidate
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: docker-candidate
+          path: /tmp/livedock-candidate-${{ github.run_id }}/docker
+      - name: Assemble and verify candidate manifest
+        run: |
+          scripts/ci/assemble-candidate.sh \
+            --version '${{ github.event.inputs.version }}' \
+            --channel '${{ github.event.inputs.channel }}' \
+            --profile full \
+            --out /tmp/livedock-candidate-${{ github.run_id }}
+          scripts/release/test-server-signing.sh
+      - name: Upload complete candidate
+        uses: actions/upload-artifact@65c4c4a1ddee5b72f698fdd19549f0f0fb45cf08 # v4.6.0
+        with:
+          name: livedock-candidate-${{ github.event.inputs.version }}
+          path: /tmp/livedock-candidate-${{ github.run_id }}
+          retention-days: 14
+      - name: Summary
+        run: |
+          if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
+            {
+              echo "## LiveDock candidate ${{ github.event.inputs.version }}"
+              echo ""
+              echo "- Channel: ${{ github.event.inputs.channel }}"
+              echo "- Commit: ${GITHUB_SHA}"
+              echo "- Manifest: release-manifest.json (unsigned candidate)"
+              echo "- This artifact is not a release and must be signed and homologated."
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi

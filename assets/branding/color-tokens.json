@@ -1,0 +1,36 @@
+{
+  "name": "LiveDock Dark",
+  "version": 2,
+  "background": {
+    "base": "#0A0E11",
+    "deep": "#06090C"
+  },
+  "surface": {
+    "panel": "#10161B",
+    "raised": "#151D23",
+    "elevated": "#1B252D",
+    "field": "#0C1216"
+  },
+  "border": {
+    "default": "#2A3640",
+    "strong": "#3B4A56"
+  },
+  "text": {
+    "primary": "#F3F6F8",
+    "muted": "#A8B4BE"
+  },
+  "accent": {
+    "green": "#00CC66",
+    "hover": "#00B85C",
+    "ink": "#04251A",
+    "focus": "#7FE3B0"
+  },
+  "secondary": {
+    "teal": "#22B8CF"
+  },
+  "status": {
+    "danger": "#FF7B72",
+    "warning": "#F2C14E",
+    "ok": "#00CC66"
+  }
+}

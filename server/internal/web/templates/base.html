@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>{{.Title}} · LiveDock</title>
+  <meta name="description" content="LiveDock: monitoramento de streams RTSP, HLS e WebRTC em tempo real.">
+  <meta name="theme-color" content="#0A0E11">
+  <link rel="icon" href="/static/branding/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="icon" href="/static/branding/favicon-192.png" sizes="192x192" type="image/png">
+  <link rel="apple-touch-icon" href="/static/branding/apple-touch-icon.png">
+  <link rel="stylesheet" href="/static/app.css">
+  <script src="/static/web-init.js" defer></script>
+  {{if .User.ID}}<script src="/static/nav.js" defer></script>{{end}}
+  {{if eq .BodyClass "monitor-page"}}<link rel="stylesheet" href="/static/monitor.css">{{end}}
+  {{if eq .BodyClass "updates-page"}}<link rel="stylesheet" href="/static/updates.css">{{end}}
+  {{if eq .BodyClass "monitor-page"}}<script src="/static/monitor-pagination.js" defer></script>{{end}}
+  {{if eq .BodyClass "monitor-page"}}<script src="/static/monitor-selector.js" defer></script>{{end}}
+  {{if ne .BodyClass "monitor-page"}}<script src="/static/htmx.min.js" defer></script>{{end}}
+  {{if eq .BodyClass "logs-page"}}<script src="/static/logs.js" defer></script>{{end}}
+  {{if eq .BodyClass "monitor-page"}}
+  <script src="/static/hls.min.js" defer></script>
+  <script src="/static/monitor.js" defer></script>
+  {{end}}
+  {{if eq .BodyClass "cameras-page"}}
+  <script src="/static/cameras.js" defer></script>
+  {{end}}
+  {{if eq .BodyClass "updates-page"}}
+  <script src="/static/updates.js" defer></script>
+  {{end}}
+</head>
+<body class="{{.BodyClass}}">
+  <header class="topbar">
+    {{if .User.ID}}
+    <button class="nav-toggle" id="nav-toggle" type="button" aria-controls="site-nav" aria-expanded="false" aria-label="Abrir menu" title="Abrir menu">
+      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false">
+        <path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+      </svg>
+    </button>
+    {{end}}
+    <a class="brand" href="/">
+      <img class="brand-mark" src="/static/branding/livedock-mark.webp" alt="" width="30" height="30" decoding="async">
+      <span>LiveDock</span>
+    </a>
+    {{if .User.ID}}
+    <nav class="site-nav" id="site-nav" aria-label="Navegação principal">
+      <div class="nav-head">
+        <span class="nav-heading">Menu</span>
+        <button class="icon-button nav-close" id="nav-close" type="button" aria-label="Fechar menu" title="Fechar menu">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </button>
+      </div>
+      <div class="nav-links">
+        <a class="nav-link{{if eq .BodyClass "monitor-page"}} active{{end}}" href="/monitor"{{if eq .BodyClass "monitor-page"}} aria-current="page"{{end}}>
+          <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"></rect><path d="M9 21h6M12 17v4"></path></svg></span>
+          <span>Monitoramento</span>
+        </a>
+        {{if eq .User.Role "admin"}}
+        <a class="nav-link{{if eq .BodyClass "cameras-page"}} active{{end}}" href="/cameras"{{if eq .BodyClass "cameras-page"}} aria-current="page"{{end}}>
+          <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="2.5" y="7" width="19" height="13" rx="3"></rect><path d="M8 7l2-3h4l2 3"></path><circle cx="12" cy="13.5" r="3.5"></circle></svg></span>
+          <span>Câmeras</span>
+        </a>
+        <a class="nav-link{{if eq .BodyClass "users-page"}} active{{end}}" href="/users"{{if eq .BodyClass "users-page"}} aria-current="page"{{end}}>
+          <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"></circle><path d="M3.5 20c.6-3.4 2.6-5.2 5.5-5.2s4.9 1.8 5.5 5.2"></path><path d="M15.5 5.2a3 3 0 0 1 0 5.6M17 14.9c2.1.6 3.4 2.3 3.8 5.1"></path></svg></span>
+          <span>Usuários</span>
+        </a>
+        <a class="nav-link{{if eq .BodyClass "devices-page"}} active{{end}}" href="/devices"{{if eq .BodyClass "devices-page"}} aria-current="page"{{end}}>
+          <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.5"></rect><path d="M10.5 18.5h3"></path></svg></span>
+          <span>Dispositivos</span>
+        </a>
+        <a class="nav-link{{if eq .BodyClass "updates-page"}} active{{end}}" href="/updates"{{if eq .BodyClass "updates-page"}} aria-current="page"{{end}}>
+          <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3v11m0 0l-4-4m4 4l4-4M4 17v2.5A1.5 1.5 0 0 0 5.5 21h13a1.5 1.5 0 0 0 1.5-1.5V17"></path></svg></span>
+          <span>Atualizações</span>
+        </a>
+        <a class="nav-link{{if eq .BodyClass "gateway-page"}} active{{end}}" href="/gateway"{{if eq .BodyClass "gateway-page"}} aria-current="page"{{end}}>
+          <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="6" rx="1.5"></rect><rect x="3" y="14" width="18" height="6" rx="1.5"></rect><path d="M7 7h.01M7 17h.01M11 7h5M11 17h5"></path></svg></span>
+          <span>Gateway</span>
+        </a>
+        <a class="nav-link{{if eq .BodyClass "logs-page"}} active{{end}}" href="/logs"{{if eq .BodyClass "logs-page"}} aria-current="page"{{end}}>
+          <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 5h14M5 10h14M5 15h9M5 20h6"></path></svg></span>
+          <span>Logs</span>
+        </a>
+        {{else}}
+        <a class="nav-link{{if eq .BodyClass "my-cameras-page"}} active{{end}}" href="/my-cameras"{{if eq .BodyClass "my-cameras-page"}} aria-current="page"{{end}}>
+          <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="2.5" y="7" width="19" height="13" rx="3"></rect><path d="M8 7l2-3h4l2 3"></path><circle cx="12" cy="13.5" r="3.5"></circle></svg></span>
+          <span>Minhas câmeras</span>
+        </a>
+        {{end}}
+      </div>
+      <div class="nav-account">
+        <span class="nav-user">{{.User.Username}}</span>
+        <form method="post" action="/logout">
+          <input type="hidden" name="csrf_token" value="{{.CSRF}}">
+          <button class="button small" type="submit">Sair</button>
+        </form>
+      </div>
+    </nav>
+    <div class="session">
+      <span class="session-user">{{.User.Username}}</span>
+      <form method="post" action="/logout">
+        <input type="hidden" name="csrf_token" value="{{.CSRF}}">
+        <button class="link" type="submit">Sair</button>
+      </form>
+    </div>
+    {{end}}
+  </header>
+  {{if .User.ID}}<div class="nav-backdrop" id="nav-backdrop" hidden></div>{{end}}
+  <main>
+    {{if .Flash}}<div class="notice" role="status">{{.Flash}}</div>{{end}}
+    {{if and .Error (ne .BodyClass "auth-page")}}<div class="notice error" role="alert">{{.Error}}</div>{{end}}
+    {{template "content" .}}
+  </main>
+  <footer>
+    <span>LiveDock Server {{.Version}}</span>
+    <span>Projeto por Vitor Faustino · <a href="https://github.com/vitorgfaustino/livedock" target="_blank" rel="noopener noreferrer">GitHub</a> · Apache-2.0</span>
+    <span>Operação local · sem telemetria externa</span>
+  </footer>
+</body>
+</html>

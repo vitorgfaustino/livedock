@@ -1,0 +1,68 @@
+{{define "content"}}
+<div class="page-head">
+  <div>
+    <h1>Logs</h1>
+    <p class="muted">Somente administradores. A página lê os arquivos dedicados do LiveDock Server e do MediaMTX, aplica limites e remove credenciais antes de exibir.</p>
+  </div>
+</div>
+
+<form method="get" action="/logs" class="card logs-filter">
+  <label>Serviço
+    <select name="service">
+      <option value="all" {{if eq .Data.Filter.Service "all"}}selected{{end}}>Todos</option>
+      <option value="server" {{if eq .Data.Filter.Service "server"}}selected{{end}}>LiveDock Server</option>
+      <option value="mediamtx" {{if eq .Data.Filter.Service "mediamtx"}}selected{{end}}>MediaMTX</option>
+    </select>
+  </label>
+  <label>Severidade
+    <select name="severity">
+      <option value="all" {{if eq .Data.Filter.Severity "all"}}selected{{end}}>Todas</option>
+      <option value="debug" {{if eq .Data.Filter.Severity "debug"}}selected{{end}}>DEBUG</option>
+      <option value="info" {{if eq .Data.Filter.Severity "info"}}selected{{end}}>INFO</option>
+      <option value="warn" {{if eq .Data.Filter.Severity "warn"}}selected{{end}}>WARN</option>
+      <option value="error" {{if eq .Data.Filter.Severity "error"}}selected{{end}}>ERROR</option>
+    </select>
+  </label>
+  <label>Período
+    <select name="period">
+      {{range .Data.Periods}}<option value="{{.Value}}" {{if eq $.Data.Filter.Period .Value}}selected{{end}}>{{.Label}}</option>{{end}}
+    </select>
+  </label>
+  <label>Busca
+    <input name="q" value="{{.Data.Filter.Query}}" maxlength="120" placeholder="texto no log">
+  </label>
+  <label>Limite
+    <select name="limit">
+      {{range .Data.Limits}}<option value="{{.}}" {{if eq (printf "%d" .) (printf "%d" $.Data.Filter.Limit)}}selected{{end}}>{{.}}</option>{{end}}
+    </select>
+  </label>
+  <div class="logs-actions">
+    <label class="check logs-auto"><input type="checkbox" id="logs-auto" name="auto" value="1" {{if .Data.Filter.Auto}}checked{{end}}> Atualizar automaticamente</label>
+    <button class="primary" type="submit">Atualizar</button>
+  </div>
+</form>
+
+{{if .Data.ServerError}}<div class="notice error" role="alert">{{.Data.ServerError}}</div>{{end}}
+{{if .Data.MediaError}}<div class="notice error" role="alert">{{.Data.MediaError}}</div>{{end}}
+
+<section class="card logs-panel" aria-label="Registros">
+  <div class="logs-head">
+    <strong>{{len .Data.Entries}} registro(s) exibido(s)</strong>
+    <span class="muted">Conteúdo sanitizado; no máximo 1.000 linhas por consulta.</span>
+  </div>
+  {{if .Data.Entries}}
+  <div class="logs-list">
+    {{range .Data.Entries}}
+    <article class="log-row log-{{.Severity}}">
+      <span class="log-time">{{if .TimeText}}{{.TimeText}}{{else}}—{{end}}</span>
+      <span class="badge log-service">{{.Service}}</span>
+      <span class="badge log-severity">{{.Severity}}</span>
+      <code class="log-message">{{.Message}}</code>
+    </article>
+    {{end}}
+  </div>
+  {{else}}
+  <p class="muted">Nenhum registro corresponde aos filtros.</p>
+  {{end}}
+</section>
+{{end}}

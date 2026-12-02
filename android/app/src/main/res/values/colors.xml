@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- LiveDock brand tokens. Keep synchronized with server/internal/web/static/app.css. -->
+    <color name="hp_bg">#0A0E11</color>
+    <color name="hp_bg_dark">#06090C</color>
+    <color name="hp_panel">#10161B</color>
+    <color name="hp_elevated">#1B252D</color>
+    <color name="hp_text">#F3F6F8</color>
+    <color name="hp_muted">#A8B4BE</color>
+    <color name="hp_accent">#00CC66</color>
+    <color name="hp_accent_hover">#00B85C</color>
+    <color name="hp_accent_ink">#04251A</color>
+    <color name="hp_focus">#7FE3B0</color>
+    <color name="hp_teal">#22B8CF</color>
+    <color name="hp_warn">#F2C14E</color>
+    <color name="hp_error">#FF7B72</color>
+    <color name="hp_line">#2A3640</color>
+    <color name="hp_line_strong">#3B4A56</color>
+    <color name="hp_field">#151D23</color>
+    <color name="hp_row_ripple">#33F3F6F8</color>
+    <color name="hp_selection_fill">#1400CC66</color>
+    <color name="hp_input">#0C1216</color>
+    <color name="ic_launcher_background">#0A0E11</color>
+</resources>

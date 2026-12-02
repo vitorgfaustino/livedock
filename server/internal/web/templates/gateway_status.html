@@ -1,0 +1,44 @@
+{{define "gateway_status"}}
+<section class="status-card">
+  <div>
+    <strong>Gateway</strong>
+    <span class="badge {{.Tone}}">{{.State}}</span>
+  </div>
+  {{if eq .Watchdog.State "Interrompido por segurança"}}
+  <p class="gateway-pending"><strong>Mídia interrompida pelo watchdog.</strong> {{.Watchdog.Message}}</p>
+  {{else if eq .Watchdog.State "Contenção não confirmada"}}
+  <p class="error-text"><strong>Contenção não confirmada.</strong> {{.Watchdog.Message}}</p>
+  {{else if not .Watchdog.Available}}
+  <p class="error-text">{{.Watchdog.Message}}</p>
+  {{end}}
+  {{if .Outage}}
+  <p class="error-text">O controle de sessões de mídia está indisponível. Novas conexões continuam sujeitas às permissões, mas o encerramento de sessões existentes pode estar atrasado.</p>
+  {{end}}
+  {{if gt .CriticalPending 0}}
+  <p class="gateway-pending"><strong>Revogações críticas pendentes.</strong> Existem sessões cuja autorização foi revogada e cujo encerramento ainda não foi confirmado.</p>
+  {{else if gt .RoutinePending 0}}
+  <p class="muted">Há encerramentos de sessões Web ou dispositivos pendentes. Eles não acionam a contenção global.</p>
+  {{else if not .PendingKnown}}
+  <p class="error-text">Não foi possível consultar as revogações pendentes.</p>
+  {{end}}
+  <dl>
+    <div><dt>LiveDock Server</dt><dd>{{if .PendingKnown}}respondendo{{else}}respondendo; consulta ao banco falhou{{end}}</dd></div>
+    <div><dt>Control API</dt><dd class="{{if .Outage}}error-text{{end}}">{{.Ping}}</dd></div>
+    <div><dt>Última verificação da Control API</dt><dd>{{.CheckedAt}}</dd></div>
+    {{if .Outage}}<div><dt>Indisponível há</dt><dd>{{.Outage}}</dd></div>{{end}}
+    <div><dt>Revogações pendentes</dt><dd>{{if .PendingKnown}}{{.Pending}} no total · {{.CriticalPending}} crítica(s) · {{.RoutinePending}} rotineira(s){{else}}não verificadas{{end}}</dd></div>
+    {{if .PendingAge}}<div><dt>Pendência crítica mais antiga</dt><dd>{{.PendingAge}}</dd></div>{{end}}
+    <div><dt>Watchdog</dt><dd class="{{if .Watchdog.Available}}ok{{else}}error-text{{end}}">{{.Watchdog.State}}</dd></div>
+    <div><dt>Tolerância do watchdog</dt><dd>{{if .Watchdog.Tolerance}}{{.Watchdog.Tolerance}}{{else}}indisponível{{end}}</dd></div>
+    <div><dt>Última verificação do watchdog</dt><dd>{{.Watchdog.CheckedAt}}</dd></div>
+    {{if .Watchdog.OldestAge}}<div><dt>Pendência crítica no watchdog</dt><dd>{{.Watchdog.OldestAge}}</dd></div>{{end}}
+    {{if .Watchdog.ContainedSince}}<div><dt>Contenção desde</dt><dd>{{.Watchdog.ContainedSince}} · {{if .Watchdog.StopConfirmed}}interrupção confirmada{{else}}não confirmada{{end}}</dd></div>{{end}}
+    {{if .Watchdog.LastTrigger}}<div><dt>Último acionamento</dt><dd>{{.Watchdog.LastTrigger}}</dd></div>{{end}}
+    {{if .Watchdog.ManualResume}}<div><dt>Retomada</dt><dd>manual · <code>sudo /opt/livedock/livedock-watchdog resume --confirm</code></dd></div>{{end}}
+    <div><dt>MediaMTX</dt><dd>{{if .Control.Available}}respondeu à verificação{{else}}estado não confirmado{{end}}</dd></div>
+    <div><dt>Distribuição de mídia</dt><dd>não verificada pela Control API</dd></div>
+    <div><dt>Última reconciliação de caminhos</dt><dd>{{.LastSuccess}}</dd></div>
+    {{if .Status.LastError}}<div><dt>Reconciliação de caminhos</dt><dd class="error-text">Última tentativa sem sucesso</dd></div>{{end}}
+  </dl>
+</section>
+{{end}}

@@ -1,0 +1,203 @@
+name: Publish LiveDock GHCR Images
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Official version, for example 0.1.0-alpha.2'
+        required: true
+        type: string
+      channel:
+        description: 'Channel: alpha-internal, beta or stable'
+        required: true
+        default: 'alpha-internal'
+        type: string
+      tag:
+        description: 'Official Git tag already published, for example v0.1.0-alpha.2'
+        required: true
+        type: string
+      intake_tag:
+        description: 'Draft intake tag containing the release-set tarball'
+        required: true
+        type: string
+      intake_sha256:
+        description: 'SHA-256 of the release-set tarball'
+        required: true
+        type: string
+      authorized_by:
+        description: 'Owner authorization recorded in the signed manifest'
+        required: true
+        type: string
+      confirm:
+        description: 'Type PUBLISH to confirm the protected GHCR publication'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955 # v4.3.0
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Require trusted main workflow context
+        run: test '${{ github.ref }}' = 'refs/heads/main'
+      - uses: actions/setup-go@f111f3307d8850f501ac008e886eec1fd1932a34 # v5.3.0
+        with:
+          go-version: '1.26.11'
+          cache: false
+      - name: Require explicit confirmation
+        run: test '${{ inputs.confirm }}' = 'PUBLISH'
+      - name: Download and extract the intake release set
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p intake
+          gh release download '${{ inputs.intake_tag }}' --dir intake --pattern 'livedock-release-set-*.tar.gz'
+          tarball="$(find intake -maxdepth 1 -type f -name 'livedock-release-set-*.tar.gz' | head -1)"
+          [[ -n "$tarball" ]] || { echo "release-set tarball not found" >&2; exit 1; }
+          actual="$(sha256sum "$tarball" | awk '{print $1}' | tr '[:upper:]' '[:lower:]')"
+          expected="$(printf '%s' '${{ inputs.intake_sha256 }}' | tr '[:upper:]' '[:lower:]')"
+          [[ "$actual" == "$expected" ]] || { echo "intake checksum mismatch" >&2; exit 1; }
+          mkdir -p release-set
+          tar -xzf "$tarball" -C release-set
+          set_root="$(find release-set -maxdepth 1 -type d -name 'livedock-release-set-*' | head -1)"
+          [[ -n "$set_root" ]] || { echo "release-set root not found" >&2; exit 1; }
+          printf 'SET_ROOT=%s\n' "$set_root" >> "$GITHUB_ENV"
+      - name: Verify signed official manifest and container artifacts
+        run: |
+          scripts/release/verify-server-release.sh \
+            --manifest "$SET_ROOT/release-manifest.json" \
+            --root "$SET_ROOT" \
+            --trusted-keys-dir deploy/trust/server-release-keys \
+            --revoked-keys deploy/trust/revoked-keys.txt \
+            --expected-key-sha256 "$(cat deploy/trust/server-release-key.sha256)" \
+            --cert-pin-file docs/release/android-release-cert.sha256 \
+            --require-state official-release \
+            --subset server
+      - name: Validate version, channel, authorization and commit
+        run: |
+          python3 - <<'PY'
+          import json, os, re, subprocess, sys
+          manifest = json.load(open(os.path.join(os.environ["SET_ROOT"], "release-manifest.json")))
+          errors = []
+          if manifest.get("version") != os.environ["INPUT_VERSION"]:
+              errors.append("version mismatch")
+          if manifest.get("channel") != os.environ["INPUT_CHANNEL"]:
+              errors.append("channel mismatch")
+          if manifest.get("state") != "official-release":
+              errors.append("state mismatch")
+          source = manifest.get("source", {})
+          if source.get("repository") != os.environ["GITHUB_REPOSITORY"]:
+              errors.append("manifest source.repository does not match the public repository")
+          if source.get("ref") != "refs/heads/main":
+              errors.append("manifest source.ref is not refs/heads/main")
+          build_ref = source.get("build_ref", "")
+          if build_ref and not re.fullmatch(
+              r"refs/heads/(?:main|release/candidates/[0-9]+\.[0-9]+\.[0-9]+(?:-[A-Za-z0-9.-]+)?/attempt-[0-9]{2,})",
+              build_ref,
+          ):
+              errors.append("manifest source.build_ref is not an authorized distribution ref")
+          candidate = re.fullmatch(
+              r"refs/heads/release/candidates/([0-9]+\.[0-9]+\.[0-9]+(?:-[A-Za-z0-9.-]+)?)/attempt-[0-9]{2,}",
+              build_ref,
+          )
+          if candidate and manifest.get("version") != candidate.group(1):
+              errors.append("manifest version does not match the candidate ref version")
+          if manifest.get("publication", {}).get("tag") != os.environ["INPUT_TAG"]:
+              errors.append("tag mismatch")
+          if manifest.get("publication", {}).get("authorized_by") != os.environ["INPUT_AUTHORIZED_BY"]:
+              errors.append("authorization mismatch")
+          if errors:
+              print("\n".join(errors), file=sys.stderr)
+              raise SystemExit(1)
+          subprocess.run(["git", "fetch", "origin", "main:refs/remotes/origin/main"], check=True)
+          subprocess.run(["git", "merge-base", "--is-ancestor", manifest["commit"], "origin/main"], check=True)
+          PY
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+          INPUT_CHANNEL: ${{ inputs.channel }}
+          INPUT_TAG: ${{ inputs.tag }}
+          INPUT_AUTHORIZED_BY: ${{ inputs.authorized_by }}
+      - name: Prepare container publication input
+        run: |
+          mkdir -p ghcr-inputs
+          cp -a "$SET_ROOT/docker" ghcr-inputs/
+          cp "$SET_ROOT/release-manifest.json" ghcr-inputs/
+      - name: Upload container publication input
+        uses: actions/upload-artifact@65c4c4a1ddee5b72f698fdd19549f0f0fb45cf08 # v4.6.0
+        with:
+          name: ghcr-inputs
+          path: ghcr-inputs
+          retention-days: 7
+
+  publish:
+    needs: validate
+    runs-on: ubuntu-latest
+    environment:
+      name: ghcr-${{ inputs.channel }}
+    permissions:
+      contents: write
+      packages: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: ghcr-inputs
+          path: ghcr-inputs
+      - uses: docker/setup-buildx-action@2b51285047da1547ffb1b2203d8be4c0af6b1f20 # v3.2.0
+      - name: Log in to GHCR
+        run: echo '${{ secrets.GITHUB_TOKEN }}' | docker login ghcr.io -u '${{ github.actor }}' --password-stdin
+      - name: Load, verify archive hashes and push images
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          version='${{ inputs.version }}'
+          commit="$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1]))["commit"])' ghcr-inputs/release-manifest.json)"
+          python3 - <<'PY' > /tmp/images.tsv
+          import json
+          data = json.load(open("ghcr-inputs/docker/docker-images.json"))
+          for image in data["images"]:
+              print(image["name"], image["tag"], image["platform"], image["archive"], image["sha256"], sep="\t")
+          PY
+          while IFS=$'\t' read -r name tag platform archive sha; do
+            archive_path="ghcr-inputs/${archive}"
+            actual="$(sha256sum "$archive_path" | awk '{print $1}')"
+            [[ "$actual" == "$sha" ]] || { echo "container archive hash mismatch: $archive" >&2; exit 1; }
+            docker load -i "$archive_path"
+            repo="ghcr.io/${{ github.repository }}/$name"
+            arch="${platform##*/}"
+            docker tag "$name:$tag" "$repo:$version-$arch"
+            docker push "$repo:$version-$arch"
+          done < /tmp/images.tsv
+          for name in livedock-server livedock-mediamtx; do
+            repo="ghcr.io/${{ github.repository }}/$name"
+            docker buildx imagetools create -t "$repo:$version" "$repo:$version-amd64" "$repo:$version-arm64"
+            docker buildx imagetools create -t "$repo:$commit" "$repo:$version-amd64" "$repo:$version-arm64"
+            digest="$(docker buildx imagetools inspect "$repo:$version" --format '{{json .Manifest}}' | jq -r '.digest')"
+            printf '%s\t%s\t%s\n' "$name" "$version" "$digest" >> /tmp/digests.tsv
+          done
+          python3 - <<'PY'
+          import json
+          from datetime import datetime, timezone
+          from pathlib import Path
+          images = []
+          for line in Path("/tmp/digests.tsv").read_text().splitlines():
+              name, version, digest = line.split("\t")
+              images.append({"image": f"ghcr.io/${{ github.repository }}/{name}", "version": version, "digest": digest})
+          Path("ghcr-digests.json").write_text(json.dumps({
+              "schema": "livedock.ghcr-digests/v1",
+              "channel": "${{ inputs.channel }}",
+              "tag": "${{ inputs.tag }}",
+              "generated_at": datetime.now(timezone.utc).isoformat(),
+              "images": images,
+          }, indent=2, sort_keys=True) + "\n")
+          PY
+          if gh release view '${{ inputs.tag }}' >/dev/null 2>&1; then
+            gh release upload '${{ inputs.tag }}' ghcr-digests.json --clobber
+          fi
+          cat ghcr-digests.json

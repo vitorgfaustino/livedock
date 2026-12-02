@@ -1,0 +1,26 @@
+{{define "content"}}
+<section class="auth-card">
+  <div class="auth-brand">
+    <img class="auth-logo" src="/static/branding/livedock-logo-full.webp" alt="LiveDock" width="360" height="89" decoding="async">
+  </div>
+  <h1>Configuração inicial</h1>
+  <p class="muted">Crie o primeiro administrador. O token está no arquivo <code>setup-token</code> do diretório de dados do servidor e só pode ser lido no host.</p>
+  {{if .Error}}<div class="notice error auth-notice" role="alert" aria-live="assertive">{{.Error}}</div>{{end}}
+  <form method="post" action="/setup" class="stack">
+    <input type="hidden" name="csrf_token" value="{{.CSRF}}">
+    <label>Token de configuração
+      <input name="token" autocomplete="off" required maxlength="128" autofocus>
+    </label>
+    <label>Usuário administrador
+      <input name="username" autocomplete="username" required minlength="3" maxlength="64">
+    </label>
+    <label>Senha
+      <input type="password" name="password" autocomplete="new-password" required minlength="12" maxlength="128">
+    </label>
+    <label>Confirmar senha
+      <input type="password" name="password_confirm" autocomplete="new-password" required minlength="12" maxlength="128">
+    </label>
+    <button class="primary" type="submit">Criar administrador</button>
+  </form>
+</section>
+{{end}}

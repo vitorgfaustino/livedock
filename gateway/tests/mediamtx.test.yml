@@ -1,0 +1,87 @@
+# LiveDock Phase 03 local test configuration — synthetic fixtures only.
+#
+# This profile binds every listener to loopback and is not for production.
+# Credentials and source URLs are supplied with environment variables so that
+# no usable test credential is stored in Git:
+#
+#   MTX_AUTHINTERNALUSERS_0_PASS=...       viewer-a password
+#   MTX_AUTHINTERNALUSERS_1_PASS=...       viewer-b password
+#   MTX_PATHS_CAMERA01_SOURCE=...          authenticated origin A URL
+#   MTX_PATHS_CAMERA02_SOURCE=...          authenticated origin B URL
+#
+# See gateway/tests/README.md for the expected fixture ports.
+
+logLevel: info
+logDestinations: [stdout]
+logStructured: false
+
+authMethod: internal
+authInternalUsers:
+  - user: viewer-a
+    pass: CHANGE_ME_VIEWER_A
+    ips: []
+    permissions:
+      - action: read
+        path: camera01
+  - user: viewer-b
+    pass: CHANGE_ME_VIEWER_B
+    ips: []
+    permissions:
+      - action: read
+        path: camera02
+
+api: false
+metrics: false
+pprof: false
+playback: false
+
+rtsp: true
+rtspTransports: [tcp]
+rtspEncryption: "no"
+rtspAddress: 127.0.0.1:8554
+rtspAuthMethods: [basic]
+rtspTrustedProxies: []
+
+hls: true
+hlsAddress: 127.0.0.1:8888
+hlsEncryption: false
+hlsAllowOrigins: []
+hlsAlwaysRemux: false
+hlsVariant: fmp4
+hlsSegmentCount: 7
+hlsSegmentDuration: 1s
+hlsMuxerCloseAfter: 30s
+
+webrtc: true
+webrtcAddress: 127.0.0.1:8889
+webrtcEncryption: false
+webrtcAllowOrigins: []
+webrtcLocalUDPAddress: 127.0.0.1:8189
+webrtcLocalTCPAddress: ""
+webrtcIPsFromInterfaces: false
+webrtcAdditionalHosts: [127.0.0.1]
+webrtcICEServers2: []
+
+rtmp: false
+srt: false
+moq: false
+
+pathDefaults:
+  sourceOnDemand: true
+  sourceOnDemandStartTimeout: 10s
+  sourceOnDemandCloseAfter: 5s
+  maxReaders: 0
+  rtspTransport: tcp
+  rtspAnyPort: false
+  record: false
+  alwaysAvailable: false
+
+paths:
+  camera01:
+    source: "rtsp://127.0.0.1:1/CHANGE_ME_SOURCE_A"
+    sourceOnDemand: true
+    sourceOnDemandCloseAfter: 5s
+  camera02:
+    source: "rtsp://127.0.0.1:1/CHANGE_ME_SOURCE_B"
+    sourceOnDemand: true
+    sourceOnDemandCloseAfter: 5s

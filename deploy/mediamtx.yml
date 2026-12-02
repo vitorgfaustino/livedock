@@ -1,0 +1,42 @@
+# Managed paths are reconciled from the LiveDock database.
+logLevel: info
+logDestinations: [stdout, file]
+logFile: /var/log/mediamtx/mediamtx.log
+authMethod: http
+authHTTPAddress: http://127.0.0.1:8080/internal/mediamtx/auth
+authHTTPExclude: []
+authInternalUsers: []
+api: true
+apiAddress: 127.0.0.1:9997
+metrics: false
+pprof: false
+playback: false
+rtsp: true
+# The APP connects directly to RTSP, so this listener is reachable on the
+# trusted LAN/VPN. Restrict it with the host firewall.
+rtspAddress: :8554
+rtspTransports: [tcp]
+rtspAuthMethods: [basic]
+rtmp: false
+srt: false
+moq: false
+hls: true
+hlsAddress: 127.0.0.1:8888
+hlsVariant: fmp4
+hlsAlwaysRemux: false
+hlsDirectory: ""
+webrtc: true
+# WHEP signaling stays on loopback and is proxied by the Server. ICE media
+# uses the trusted LAN/VPN directly and must not go through the HTTP proxy.
+webrtcAddress: 127.0.0.1:8889
+webrtcLocalUDPAddress: :8189
+webrtcLocalTCPAddress: ""
+webrtcIPsFromInterfaces: true
+webrtcIPsFromInterfacesList: []
+webrtcIPsFromInterfacesExcludeList: []
+webrtcAdditionalHosts: []
+webrtcICEServers2: []
+pathDefaults:
+  record: false
+  sourceOnDemand: true
+paths: {}

@@ -1,0 +1,42 @@
+{{define "content"}}
+<div class="page-head">
+  <div>
+    <h1>{{if .Data.IsNew}}Novo usuário{{else}}Editar usuário{{end}}</h1>
+    <p class="muted">Senhas usam Argon2id. Alterar papel, senha ou permissões encerra as sessões existentes.</p>
+  </div>
+</div>
+
+<form method="post" action="{{.Data.Action}}" class="card stack">
+  <input type="hidden" name="csrf_token" value="{{.CSRF}}">
+  <label>Usuário
+    <input name="username" value="{{.Data.Username}}" required minlength="3" maxlength="64" autocomplete="off" {{if not .Data.IsNew}}readonly{{end}}>
+  </label>
+  <label>Papel
+    <select name="role">
+      <option value="viewer" {{if eq .Data.Role "viewer"}}selected{{end}}>Visualizador</option>
+      <option value="admin" {{if eq .Data.Role "admin"}}selected{{end}}>Administrador</option>
+    </select>
+  </label>
+  <label>{{if .Data.IsNew}}Senha{{else}}Nova senha (opcional){{end}}
+    <input type="password" name="password" minlength="12" maxlength="128" autocomplete="new-password" {{if .Data.IsNew}}required{{end}}>
+  </label>
+  {{if not .Data.IsNew}}
+  <p class="hint">Deixe a senha em branco para manter a atual.</p>
+  {{end}}
+  <fieldset class="permissions">
+    <legend>Permissões de leitura</legend>
+    <p class="hint">Administradores acessam todas as câmeras. Para visualizadores, marque as câmeras permitidas.</p>
+    {{if .Data.Cameras}}
+      {{range .Data.Cameras}}
+      <label class="check"><input type="checkbox" name="camera_ids" value="{{.ID}}" {{if index $.Data.Permissions .ID}}checked{{end}}> {{.Name}} <span class="muted">({{.Path}})</span></label>
+      {{end}}
+    {{else}}
+      <p class="muted">Nenhuma câmera cadastrada.</p>
+    {{end}}
+  </fieldset>
+  <div class="form-actions">
+    <button class="primary" type="submit">Salvar</button>
+    <a class="button" href="/users">Cancelar</a>
+  </div>
+</form>
+{{end}}

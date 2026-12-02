@@ -1,0 +1,74 @@
+/* Android update administration. Loaded only on /updates. */
+.update-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+  margin-bottom: 20px;
+}
+.update-stat {
+  display: grid;
+  gap: 4px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--panel);
+}
+.update-stat-label {
+  color: var(--muted);
+  font-size: .78rem;
+  text-transform: uppercase;
+  letter-spacing: .05em;
+}
+.update-stat strong { font-size: 1.55rem; line-height: 1; }
+.update-section-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 14px;
+}
+.update-section-head h2 { margin: 0; }
+.update-published { border-top: 3px solid var(--accent); }
+.update-meta {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 14px;
+  margin: 0 0 16px;
+}
+.update-meta div { min-width: 0; }
+.update-meta dd { margin: 3px 0 0; }
+.hash { overflow-wrap: anywhere; font-size: .74rem; }
+.update-notes {
+  white-space: pre-wrap;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--field);
+}
+
+.update-upload-form { display: grid; gap: 16px; max-width: min(760px, 100%); }
+.update-upload-form input[type="file"] { padding: 9px; max-width: 100%; }
+.update-empty { margin: 0; padding: 26px 12px; }
+
+.updates-table { min-width: 1040px; }
+.updates-table .validation-text { font-size: .84rem; color: var(--muted); overflow-wrap: anywhere; }
+.updates-table .row-actions { justify-content: flex-start; min-width: 170px; }
+.update-notes-form { display: grid; gap: 6px; min-width: 180px; }
+.update-notes-form textarea { font-size: .82rem; }
+.audit-table { min-width: 720px; }
+.audit-table code { font-size: .78rem; white-space: nowrap; }
+.audit-table td:last-child { min-width: 220px; }
+
+@media (max-width: 720px) {
+  .update-section-head { flex-direction: column; }
+  .update-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .update-responsibility { padding: 12px; }
+}
+
+@media (max-width: 380px) {
+  .update-summary { grid-template-columns: 1fr; }
+}
+
+.update-responsibility { margin-bottom: 18px; }
+.update-responsibility p { margin: 6px 0 0; }
+.update-trust { min-height: 44px; }

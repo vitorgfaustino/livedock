@@ -1,0 +1,153 @@
+name: LiveDock CI
+
+on:
+  pull_request:
+    branches: [develop]
+  push:
+    branches:
+      - develop
+      - 'agents/**'
+      - 'feature/**'
+      - 'fix/**'
+      - 'main'
+      - 'release/beta'
+      - 'release/candidates/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: livedock-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GOTOOLCHAIN: local
+
+jobs:
+  policy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955 # v4.3.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-go@f111f3307d8850f501ac008e886eec1fd1932a34 # v5.3.0
+        with:
+          go-version: '1.26.11'
+          cache: false
+      - name: Authorized context
+        run: scripts/ci/check-context.sh ci
+      - name: Script, Python and workflow policy
+        run: |
+          scripts/ci/check-scripts.sh
+          scripts/ci/check-workflows.sh
+          scripts/ci/check-tool-versions.sh
+          scripts/ci/check-release-policy.sh
+          git diff --check
+      - name: actionlint
+        run: go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.7
+
+  go:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955 # v4.3.0
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: actions/setup-go@f111f3307d8850f501ac008e886eec1fd1932a34 # v5.3.0
+        with:
+          go-version: '1.26.11'
+          cache: false
+      - name: Tests
+        working-directory: server
+        run: go test ./...
+      - name: Race tests
+        working-directory: server
+        run: go test -race ./...
+      - name: Vet and gofmt
+        working-directory: server
+        run: |
+          go vet ./...
+          test -z "$(gofmt -l .)"
+
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955 # v4.3.0
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: actions/setup-java@7a6d8a8234af8eb26422e24e3006232cccaa061b # v4.6.0
+        with:
+          distribution: temurin
+          java-version: '17.0.13+11'
+      - uses: android-actions/setup-android@07976c6290703d34c16d382cb36445f98bb43b1f # v3.2.0
+        with:
+          packages: platforms;android-35 build-tools;35.0.0
+      - name: JVM tests, lint and both APK variants
+        run: |
+          export GRADLE_USER_HOME="/tmp/livedock-gradle-${GITHUB_RUN_ID}"
+          cd android
+          ./gradlew --no-daemon :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleRelease
+      - name: Android identity and signing boundary
+        run: |
+          scripts/ci/check-android-identity.sh \
+            android/app/build/outputs/apk/debug/app-debug.apk \
+            android/app/build/outputs/apk/release/app-release-unsigned.apk
+      - name: Lint report
+        uses: actions/upload-artifact@65c4c4a1ddee5b72f698fdd19549f0f0fb45cf08 # v4.6.0
+        with:
+          name: android-lint-report
+          path: android/app/build/reports/lint-results-debug.html
+          retention-days: 7
+
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955 # v4.3.0
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: actions/setup-node@cdca7365b2dadb8aad0a33bc7601856ffabcc48e # v4.3.0
+        with:
+          node-version: '24.18.1'
+      - uses: actions/setup-python@0b93645e9fea7318ecaed2b359559ac225c90a2b # v5.3.0
+        with:
+          python-version: '3.12.7'
+      - name: JavaScript, vendor and asset checks
+        run: |
+          scripts/ci/check-js.sh
+          python3 scripts/audit/check-color-tokens.py
+          python3 -m pip install --disable-pip-version-check Pillow==13.0.0
+          python3 scripts/audit/check-android-icons.py
+
+  security:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955 # v4.3.0
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: actions/setup-go@f111f3307d8850f501ac008e886eec1fd1932a34 # v5.3.0
+        with:
+          go-version: '1.26.11'
+          cache: false
+      - name: Gitleaks
+        run: scripts/ci/check-secrets.sh
+      - name: Dependency audit
+        run: scripts/ci/check-dependencies.sh
+      - name: Disposable Ed25519 signing tests
+        run: scripts/release/test-server-signing.sh
+      - name: Distribution export and boundary tests
+        run: python3 scripts/release/test-distribution-pipeline.py
+
+  compose:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955 # v4.3.0
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Compose and container hardening
+        run: scripts/ci/check-compose.sh

@@ -1,0 +1,12 @@
+# Copie para reports/phase03/endpoints.local e preencha.
+# Uma URL RTSP por linha, TCP/8554. Nao versionar o .local.
+# Rotulos esperados (use os que existirem):
+substream_1=rtsp://HOST:8554/CAMERA_SUBSTREAM
+stream_720p=rtsp://HOST:8554/CAMERA_720P
+stream_1080p=rtsp://HOST:8554/CAMERA_1080P
+birdseye=rtsp://HOST:8554/BIRDSEYE
+substream_2=rtsp://HOST:8554/CAMERA2_SUBSTREAM
+substream_3=rtsp://HOST:8554/CAMERA3_SUBSTREAM
+substream_4=rtsp://HOST:8554/CAMERA4_SUBSTREAM
+substream_5=rtsp://HOST:8554/CAMERA5_SUBSTREAM
+substream_6=rtsp://HOST:8554/CAMERA6_SUBSTREAM

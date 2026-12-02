@@ -1,0 +1,9 @@
+[Unit]
+Description=Watch LiveDock media stop requests
+
+[Path]
+PathExists=/run/livedock-watchdog/stop-request
+Unit=livedock-watchdog-apply.service
+
+[Install]
+WantedBy=paths.target

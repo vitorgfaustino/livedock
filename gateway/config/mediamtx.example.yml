@@ -1,0 +1,150 @@
+# LiveDock MediaMTX Gateway — secure reference configuration
+#
+# MediaMTX v1.21.4 (pinned). MIT license. This file contains only placeholders
+# and reserved example domains; never commit a real copy with production URLs or
+# credentials.
+#
+# Security model:
+#   - RTSP is cleartext. Use a trusted LAN or the existing VPN; do not expose
+#     port 8554 directly to the internet.
+#   - HLS and WebRTC signaling must be published through HTTPS in production
+#     (reverse proxy or MediaMTX TLS settings). WebRTC media is DTLS/SRTP, but
+#     the HTTP signaling is not protected when hlsEncryption/webrtcEncryption
+#     are false.
+#   - Internal authentication uses per-user, per-path read permissions. No
+#     anonymous user and no publish permission for viewers.
+#   - Viewer passwords below are SHA-256 hashes. Replace the placeholders with
+#     values generated on the gateway host; do not put plain passwords here.
+#   - Upstream camera credentials remain recoverable in this file so MediaMTX
+#     can authenticate to the origin. Protect the installed file (root:mediamtx
+#     0640 or stricter) and consider MediaMTX configuration encryption.
+
+###############################################
+# Global settings
+
+logLevel: info
+# Dedicated file read by the LiveDock Server Logs page. The systemd unit creates
+# /var/log/mediamtx with LogsDirectory=mediamtx; rotate it with logrotate.
+logDestinations: [file]
+logFile: /var/log/mediamtx/mediamtx.log
+logStructured: false
+
+readTimeout: 10s
+writeTimeout: 10s
+writeQueueSize: 512
+udpMaxPayloadSize: 1452
+
+authMethod: internal
+authInternalUsers:
+  # Replace each SHA-256 placeholder with:
+  #   printf '%s' 'your-password' | openssl dgst -binary -sha256 | openssl base64
+  # then prefix the result with "sha256:".
+  - user: viewer-a
+    # Placeholder for a 32-byte SHA-256 digest; replace it.
+    pass: "sha256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+    ips: []
+    permissions:
+      - action: read
+        path: camera-01
+  - user: viewer-b
+    # Placeholder for a 32-byte SHA-256 digest; replace it.
+    pass: "sha256:BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB="
+    ips: []
+    permissions:
+      - action: read
+        path: camera-02
+  # No "any" user. Anonymous access is denied.
+  # No publish / api / metrics / pprof permissions for these viewers.
+
+# The Control API is disabled in the reference profile. If it is enabled for
+# the future LiveDock Server, bind it to 127.0.0.1 and grant "api" only to a
+# dedicated loopback user. The same applies to metrics and pprof.
+api: false
+metrics: false
+pprof: false
+playback: false
+
+###############################################
+# RTSP (LiveDock APP): TCP only, no RTSPS
+
+rtsp: true
+rtspTransports: [tcp]
+rtspEncryption: "no"
+rtspAddress: :8554
+rtspAuthMethods: [basic]
+rtspTrustedProxies: []
+
+###############################################
+# HLS (browsers): terminate HTTPS at the reverse proxy or enable TLS here.
+
+hls: true
+hlsAddress: :8888
+hlsEncryption: false
+hlsAllowOrigins: ["https://livedock.example"]
+hlsAlwaysRemux: false
+# fmp4 carries H264 and H265; mpegts is H264-only in MediaMTX 1.21.4.
+hlsVariant: fmp4
+hlsSegmentCount: 7
+hlsSegmentDuration: 1s
+hlsSegmentMaxSize: 50M
+hlsDirectory: ""
+hlsMuxerCloseAfter: 60s
+hlsCDNSecret: ""
+
+###############################################
+# WebRTC (browsers): HTTP signaling must be placed behind HTTPS; media uses
+# DTLS/SRTP. A reverse proxy does not forward ICE media. Expose the UDP/ICE
+# listener through the trusted LAN/VPN and set webrtcAdditionalHosts when the
+# automatically discovered interfaces are not the ones clients can reach.
+
+webrtc: true
+webrtcAddress: :8889
+webrtcEncryption: false
+webrtcAllowOrigins: ["https://livedock.example"]
+webrtcLocalUDPAddress: :8189
+webrtcLocalTCPAddress: ""
+webrtcIPsFromInterfaces: true
+webrtcIPsFromInterfacesList: []
+webrtcIPsFromInterfacesExcludeList: []
+webrtcAdditionalHosts: []
+webrtcICEServers2: []
+webrtcHandshakeTimeout: 10s
+webrtcTrackGatherTimeout: 2s
+
+###############################################
+# Disable protocols and services not used by this phase.
+
+rtmp: false
+srt: false
+moq: false
+
+###############################################
+# Path defaults
+
+pathDefaults:
+  sourceOnDemand: true
+  sourceOnDemandStartTimeout: 10s
+  sourceOnDemandCloseAfter: 30s
+  maxReaders: 0
+  rtspTransport: tcp
+  rtspAnyPort: false
+  record: false
+  alwaysAvailable: false
+
+paths:
+  # Each path is stable and independent from the origin credentials. Clients
+  # see only the gateway path, never the source URL.
+  camera-01:
+    source: "rtsp://origin-user:origin-password@origin.example:554/stream-01"
+    sourceOnDemand: true
+    sourceOnDemandCloseAfter: 30s
+  camera-02:
+    source: "rtsp://origin-user:origin-password@origin.example:554/stream-02"
+    sourceOnDemand: true
+    sourceOnDemandCloseAfter: 30s
+  # Example of an NVR/DVR channel. Use a distinct path and origin credential
+  # for every channel; do not reuse one credential across unrelated origins.
+  nvr-01-channel-03:
+    source: "rtsp://origin-user:origin-password@nvr.example:554/Streaming/Channels/301"
+    sourceOnDemand: true
+    sourceOnDemandCloseAfter: 30s

@@ -1,0 +1,143 @@
+{
+  "schema": "livedock.distribution-policy/v1",
+  "version": "2026-12-01.2",
+  "public_repository": "vitorgfaustino/livedock",
+  "excluded_paths": [
+    {
+      "path": "AI-START.md",
+      "reason": "internal agent session state"
+    },
+    {
+      "path": "docs/assets/illustrations/livedock-hero.webp",
+      "reason": "generated asset with unconfirmed model-provider rights"
+    },
+    {
+      "path": "docs/assets/illustrations/distribution-conventional.webp",
+      "reason": "generated asset with unconfirmed model-provider rights"
+    },
+    {
+      "path": "docs/assets/illustrations/distribution-livedock.webp",
+      "reason": "generated asset with unconfirmed model-provider rights"
+    },
+    {
+      "path": "docs/assets/illustrations/livedock-ecosystem.webp",
+      "reason": "generated asset with unconfirmed model-provider rights"
+    },
+    {
+      "path": "docs/assets/illustrations/livedock-readme-banner.webp",
+      "reason": "derived from an asset with unconfirmed model-provider rights"
+    }
+  ],
+  "image_omissions": [
+    {
+      "path": "README.md",
+      "images": [
+        "livedock-readme-banner.webp",
+        "distribution-conventional.webp",
+        "distribution-livedock.webp",
+        "livedock-ecosystem.webp"
+      ],
+      "replacement": "    <td colspan=\"2\"><em>Illustration omitted from this distribution pending rights confirmation.</em></td>",
+      "remove_markdown_images": true
+    },
+    {
+      "path": "README.pt-BR.md",
+      "images": [
+        "livedock-readme-banner.webp",
+        "distribution-conventional.webp",
+        "distribution-livedock.webp",
+        "livedock-ecosystem.webp"
+      ],
+      "replacement": "    <td colspan=\"2\"><em>Ilustra\u00e7\u00e3o omitida nesta distribui\u00e7\u00e3o at\u00e9 a confirma\u00e7\u00e3o dos direitos de uso.</em></td>",
+      "remove_markdown_images": true
+    }
+  ],
+  "notices": [
+    {
+      "path": "docs/assets/README.md",
+      "text": "> **Distribution note:** generated illustration files are intentionally absent from this distribution tree pending provider-rights confirmation. References below document private provenance and do not grant rights to the omitted files."
+    },
+    {
+      "path": "docs/assets/LICENSE.md",
+      "text": "> **Distribution note:** generated illustration files are intentionally absent from this distribution tree pending provider-rights confirmation. References below document private provenance and do not grant rights to the omitted files."
+    }
+  ],
+  "required_paths": [
+    ".gitea/workflows/candidate-native.yml",
+    ".gitea/workflows/candidate.yml",
+    ".gitea/workflows/ci.yml",
+    ".github/workflows/publish-ghcr.yml",
+    ".github/workflows/publish-release.yml",
+    "AGENTS.md",
+    "CHANGELOG.md",
+    "CONTRIBUTING.md",
+    "LICENSE",
+    "NOTICE",
+    "README.md",
+    "README.pt-BR.md",
+    "ROADMAP.md",
+    "SECURITY.md",
+    "android/app/build.gradle.kts",
+    "android/gradle/wrapper/gradle-wrapper.jar",
+    "android/gradle/wrapper/gradle-wrapper.properties",
+    "android/gradlew",
+    "ci/distribution-policy.json",
+    "deploy/Dockerfile",
+    "deploy/compose.yml",
+    "deploy/install-release.sh",
+    "deploy/release-verify.sh",
+    "deploy/trust/revoked-keys.txt",
+    "deploy/trust/server-release-key.sha256",
+    "deploy/trust/server-release-keys/livedock-server-release-2026.pub",
+    "docs/development/DISTRIBUTION-ARCHITECTURE.md",
+    "docs/release/android-release-cert.sha256",
+    "docs/release/livedock-release-cert.pem",
+    "docs/server/NATIVE-BOOTSTRAP.md",
+    "docs/server/NATIVE-BOOTSTRAP.pt-BR.md",
+    "scripts/release/check-distribution-boundary.py",
+    "scripts/release/export-distribution.py",
+    "scripts/release/prepare-native-bootstrap.sh",
+    "scripts/release/publication.py",
+    "scripts/release/test-distribution-pipeline.py",
+    "server/cmd/livedock-install/download.go",
+    "server/cmd/livedock-install/main.go",
+    "server/go.mod",
+    "server/go.sum",
+    "server/internal/releaseauth/bootstrap.go"
+  ],
+  "forbidden_paths": [
+    "artifacts/",
+    ".git/",
+    "private/",
+    "local.properties",
+    "android/local.properties"
+  ],
+  "forbidden_suffixes": [
+    ".apk",
+    ".aab",
+    ".ap_",
+    ".jks",
+    ".keystore",
+    ".p12",
+    ".pfx",
+    ".key",
+    ".log",
+    ".dump",
+    ".dmp",
+    ".pyc"
+  ],
+  "required_licenses": [
+    "LICENSE",
+    "NOTICE",
+    "docs/assets/LICENSE.md"
+  ],
+  "notes": [
+    "This policy is the reviewed allow/deny boundary for a distribution export.",
+    "Provider-rights exclusions are provisional until written authorization is recorded.",
+    "The policy is part of the public distribution tree so that the export can be reproduced.",
+    "Source commit and source repository are recorded only in the private ledger and export report."
+  ],
+  "forbidden_filenames": [
+    ".env"
+  ]
+}

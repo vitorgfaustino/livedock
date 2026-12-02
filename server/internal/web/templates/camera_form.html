@@ -1,0 +1,73 @@
+{{define "content"}}
+<div class="page-head">
+  <div>
+    <h1>{{if .Data.Editing}}Editar câmera{{else}}Nova câmera{{end}}</h1>
+    <p class="muted">Cada stream é validado antes de ser enviado ao MediaMTX. Usuário e senha ficam cifrados no banco e nunca são exibidos novamente.</p>
+  </div>
+</div>
+
+<form method="post" action="{{.Data.Action}}" class="card stack">
+  <input type="hidden" name="csrf_token" value="{{.CSRF}}">
+  <label>Nome
+    <input name="name" value="{{.Data.Name}}" required maxlength="120" autofocus>
+  </label>
+
+  <fieldset>
+    <legend>Stream MAIN</legend>
+    <p class="hint">Usado na reprodução individual e na maximização. Pode ficar vazio se a câmera tiver apenas SUB.</p>
+    <label>URL RTSP MAIN
+      <input name="main_url" value="{{.Data.MainURL}}" placeholder="rtsp://camera.local:554/main" spellcheck="false" autocomplete="off">
+    </label>
+    <div class="grid-2">
+      <label>Usuário MAIN (opcional)
+        <input name="main_username" value="{{.Data.MainUsername}}" maxlength="256" autocomplete="off">
+      </label>
+      <label>Senha MAIN (opcional)
+        <input type="password" name="main_password" maxlength="512" autocomplete="new-password" placeholder="{{if .Data.MainHasCredentials}}deixe em branco para manter{{end}}">
+      </label>
+    </div>
+    {{if .Data.Editing}}
+    <div class="check-row">
+      <label class="check"><input type="checkbox" name="main_remove_credentials" value="1"> Remover credencial MAIN armazenada</label>
+      {{if .Data.MainConfigured}}<label class="check"><input type="checkbox" name="main_remove" value="1"> Remover o stream MAIN</label>{{end}}
+    </div>
+    {{end}}
+  </fieldset>
+
+  <fieldset>
+    <legend>Stream SUB</legend>
+    <p class="hint">Usado na grade, no PiP e como fallback quando MAIN não está disponível. Pode ficar vazio se a câmera tiver apenas MAIN.</p>
+    <label>URL RTSP SUB
+      <input name="sub_url" value="{{.Data.SubURL}}" placeholder="rtsp://camera.local:554/sub" spellcheck="false" autocomplete="off">
+    </label>
+    <div class="grid-2">
+      <label>Usuário SUB (opcional)
+        <input name="sub_username" value="{{.Data.SubUsername}}" maxlength="256" autocomplete="off">
+      </label>
+      <label>Senha SUB (opcional)
+        <input type="password" name="sub_password" maxlength="512" autocomplete="new-password" placeholder="{{if .Data.SubHasCredentials}}deixe em branco para manter{{end}}">
+      </label>
+    </div>
+    {{if .Data.Editing}}
+    <div class="check-row">
+      <label class="check"><input type="checkbox" name="sub_remove_credentials" value="1"> Remover credencial SUB armazenada</label>
+      {{if .Data.SubConfigured}}<label class="check"><input type="checkbox" name="sub_remove" value="1"> Remover o stream SUB</label>{{end}}
+    </div>
+    {{end}}
+  </fieldset>
+
+  <p class="hint">Somente <code>rtsp://</code>, sem usuário ou senha embutidos. Endereços privados são permitidos; loopback e link-local exigem liberação explícita do administrador. Se a URL de um stream mudar, informe a senha novamente ou remova a credencial.</p>
+  <label class="check"><input type="checkbox" name="enabled" value="1" {{if .Data.Enabled}}checked{{end}}> Câmera ativa</label>
+  <div class="form-actions">
+    <button class="primary" type="submit">Salvar</button>
+    <a class="button" href="/cameras">Cancelar</a>
+  </div>
+</form>
+{{if .Data.Editing}}
+<section class="card subtle">
+  <h2>Endpoint principal para clientes</h2>
+  <p>O APP deve usar a credencial do Gateway, nunca a credencial da origem. O caminho principal é MAIN quando existe; caso contrário, SUB.</p>
+  <code>{{.Data.Endpoint}}</code>
+</section>
+{{end}}
+{{end}}

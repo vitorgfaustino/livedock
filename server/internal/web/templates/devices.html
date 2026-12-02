@@ -1,0 +1,53 @@
+{{define "content"}}
+<div class="page-head">
+  <div>
+    <h1>Dispositivos</h1>
+    <p class="muted">Instalações do LiveDock APP conectadas ao modo gerenciado. Identificadores são gerados pelo Server; nenhum serial, MAC ou IMEI é coletado.</p>
+  </div>
+</div>
+
+{{if .Data.Devices}}
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Dispositivo</th><th>Usuário</th><th>APP instalado</th><th>Android</th><th>Atualização</th><th>Última comunicação</th><th>Estado</th><th class="actions">Ações</th></tr></thead>
+  <tbody>
+  {{range .Data.Devices}}
+    <tr>
+      <td><strong>{{.Name}}</strong><br><code>{{.ID}}</code>{{if .AppVersion}}<br><span class="muted">registro: {{.AppVersion}}</span>{{end}}</td>
+      <td>{{.Username}}</td>
+      <td>{{.InstalledLabel}}{{if .ReportedLabel}}<br><span class="muted">informado {{.ReportedLabel}}</span>{{end}}</td>
+      <td>{{.AndroidLabel}}</td>
+      <td><span class="badge {{.UpdateBadge}}">{{.UpdateStatusLabel}}</span></td>
+      <td>{{.LastSeenAt.Format "02/01/2006 15:04"}}</td>
+      <td>
+        {{if .RevokedAt}}
+        <span class="badge off">revogado</span>
+        <br><span class="muted">{{.RevokedAt.Format "02/01/2006 15:04"}}</span>
+        {{else}}
+        <span class="badge ok">ativo</span>
+        {{end}}
+      </td>
+      <td class="actions">
+        <div class="row-actions">
+          {{if .RevokedAt}}
+          <span class="muted">sem ações</span>
+          {{else}}
+          <form method="post" action="/devices/{{.ID}}/revoke">
+            <input type="hidden" name="csrf_token" value="{{$.CSRF}}">
+            <button class="button small danger" type="submit">Revogar</button>
+          </form>
+          {{end}}
+        </div>
+      </td>
+    </tr>
+  {{end}}
+  </tbody>
+</table>
+</div>
+{{else}}
+<div class="empty">
+  <h2>Nenhum dispositivo registrado</h2>
+  <p>Conecte o LiveDock APP ao servidor pelo modo gerenciado. O dispositivo aparecerá aqui após a autenticação.</p>
+</div>
+{{end}}
+{{end}}

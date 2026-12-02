@@ -1,0 +1,23 @@
+{{define "content"}}
+<section class="auth-card">
+  <div class="auth-brand">
+    <img class="auth-logo" src="/static/branding/livedock-logo-full.webp" alt="LiveDock" width="360" height="89" decoding="async">
+  </div>
+  <h1 class="sr-only">Entrar</h1>
+  <p class="auth-subtitle muted">Acesso ao monitoramento e à administração.</p>
+  {{if .Error}}<div class="notice error auth-notice" role="alert" aria-live="assertive">{{.Error}}</div>{{end}}
+  <form method="post" action="/login" class="stack">
+    <input type="hidden" name="csrf_token" value="{{.CSRF}}">
+    <label>Usuário
+      <input name="username" autocomplete="username" required maxlength="64" autofocus>
+    </label>
+    <label>Senha
+      <input type="password" name="password" autocomplete="current-password" required maxlength="128">
+    </label>
+    <button class="primary" type="submit">Entrar</button>
+  </form>
+  {{if .Data.SetupRequired}}
+  <p class="muted">Primeiro acesso? <a href="/setup">Configure o administrador</a>.</p>
+  {{end}}
+</section>
+{{end}}

@@ -1,0 +1,20 @@
+timestamp	group	action	target	old	new
+2026-11-24T18:37:56Z	A	disable	com.android.vending	habilitado	desabilitado
+2026-11-24T18:37:56Z	A	disable	com.google.android.googlequicksearchbox	habilitado	desabilitado
+2026-11-24T18:37:56Z	A	skip	com.google.android.apps.googleassistant	desabilitado	sem alteracao
+2026-11-24T18:41:06Z	B	skip	com.google.android.apps.photos	habilitado	preservado por funcao padrao
+2026-11-24T18:41:07Z	B	disable	com.google.android.apps.chromecast.app	habilitado	desabilitado
+2026-11-24T18:41:07Z	B	disable	com.google.android.apps.mediahome.launcher	habilitado	desabilitado
+2026-11-24T18:41:08Z	B	disable	com.google.android.apps.wellbeing	habilitado	desabilitado
+2026-11-24T18:41:08Z	B	disable	com.google.android.apps.nbu.files	habilitado	desabilitado
+2026-11-24T18:41:09Z	B	disable	com.google.android.apps.bard	habilitado	desabilitado
+2026-11-24T18:41:09Z	B	skip	com.google.android.apps.docs	desabilitado	ja desabilitado
+2026-11-24T18:41:09Z	B	skip	com.google.android.apps.books	desabilitado	ja desabilitado
+2026-11-24T18:41:10Z	B	skip	com.google.android.apps.youtube.music	desabilitado	ja desabilitado
+2026-11-24T18:41:10Z	B	skip	com.google.android.apps.youtube.kids	desabilitado	ja desabilitado
+2026-11-24T18:41:10Z	B	skip	com.google.android.videos	desabilitado	ja desabilitado
+2026-11-24T18:41:11Z	B	skip	com.google.android.keep	desabilitado	ja desabilitado
+2026-11-24T18:41:11Z	B	skip	com.google.android.apps.tachyon	desabilitado	ja desabilitado
+2026-11-24T18:43:35Z	C	skip	window_animation_scale	0.0	0.0
+2026-11-24T18:43:35Z	C	skip	transition_animation_scale	0.0	0.0
+2026-11-24T18:43:36Z	C	setting	animator_duration_scale	null	0.0

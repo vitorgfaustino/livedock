@@ -1,0 +1,46 @@
+[Unit]
+Description=LiveDock Server
+After=network-online.target
+Wants=network-online.target
+StartLimitIntervalSec=60
+StartLimitBurst=5
+
+[Service]
+Type=simple
+User=livedock
+Group=livedock
+SupplementaryGroups=mediamtx
+WorkingDirectory=/var/lib/livedock
+EnvironmentFile=/etc/livedock/server.env
+ExecStart=/opt/livedock/livedock-server
+Restart=on-failure
+RestartSec=5s
+TimeoutStopSec=15s
+UMask=0077
+NoNewPrivileges=true
+PrivateDevices=true
+PrivateTmp=true
+ProtectClock=true
+ProtectControlGroups=true
+ProtectHome=true
+ProtectHostname=true
+ProtectKernelModules=true
+ProtectKernelTunables=true
+ProtectSystem=strict
+# AF_NETLINK is used to reject origins that resolve to a local interface.
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
+RestrictNamespaces=true
+RestrictRealtime=true
+RestrictSUIDSGID=true
+LockPersonality=true
+CapabilityBoundingSet=
+AmbientCapabilities=
+LogsDirectory=livedock
+ReadWritePaths=/var/lib/livedock
+LogsDirectoryMode=0750
+RuntimeDirectory=livedock
+RuntimeDirectoryMode=0700
+SyslogIdentifier=livedock-server
+
+[Install]
+WantedBy=multi-user.target

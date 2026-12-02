@@ -1,0 +1,8 @@
+test_id,streams,cycle,cpu_peak_restore_15s_pct,pss_max_kib,cpu_temp_max_c,gpu_temp_max_c,dropped_frames,errors,reconnections,result
+e10-2cam-cycle1,2,1,48.89,25841,50.4,49.1,0,0,0,PASS
+e10-2cam-cycle2,2,2,51.70,26106,51.4,50.0,0,0,0,PASS
+e10-2cam-cycle3,2,3,52.65,26396,51.4,50.0,0,0,0,PASS
+e10-4cam-cycle1,4,1,69.23,30242,56.3,53.4,0,0,0,PASS
+e10-4cam-cycle2,4,2,69.75,30601,56.4,53.8,0,0,0,PASS
+e10-4cam-cycle3,4,3,66.46,31973,56.6,53.6,0,0,0,PASS
+e10-6cam,6,0,,,,,,,NOT_TESTED

@@ -1,0 +1,39 @@
+{{define "content"}}
+<div class="page-head">
+  <div>
+    <h1>Gateway</h1>
+    <p class="muted">Estado da integração com o MediaMTX via Control API local.</p>
+  </div>
+  <button type="button" class="button" hx-get="/gateway/status" hx-target="#gateway-status" hx-swap="innerHTML">Atualizar</button>
+</div>
+<div id="gateway-status" hx-get="/gateway/status" hx-trigger="every 10s" hx-swap="innerHTML">{{template "gateway_status" .Data.Gateway}}</div>
+
+<section class="card">
+  <h2>Caminhos gerenciados</h2>
+  <p class="muted">Somente caminhos com o prefixo técnico <code>livedock-</code> são reconciliados. Caminhos manuais não são removidos.</p>
+  {{if .Data.Paths}}
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Caminho</th><th>Origem</th><th>On-demand</th></tr></thead>
+      <tbody>
+      {{range .Data.Paths}}
+        <tr><td><code>{{.Name}}</code></td><td><span class="mono">{{.Source}}</span></td><td>{{if .SourceOnDemand}}sim{{else}}não{{end}}</td></tr>
+      {{end}}
+      </tbody>
+    </table>
+  </div>
+  {{else if .Data.PathsKnown}}
+  <p class="muted">Nenhum caminho gerenciado no momento.</p>
+  {{else}}
+  <p class="muted">Não foi possível confirmar os caminhos. Recarregue a página depois que a Control API voltar.</p>
+  {{end}}
+</section>
+
+<section class="card subtle">
+  <h2>Configuração</h2>
+  <dl>
+    <div><dt>Control API</dt><dd>{{.Data.Gateway.APIURL}}</dd></div>
+    <div><dt>Autenticação do Gateway</dt><dd>HTTP externa para o Server (loopback)</dd></div>
+  </dl>
+</section>
+{{end}}

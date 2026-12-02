@@ -1,0 +1,64 @@
+# LiveDock Alpha — Linux Docker Compose deployment.
+#
+# Host networking is required for predictable WebRTC ICE and for the APP to
+# reach RTSP on 8554. The Server binds 8080/8888/8889/9997 to loopback and must
+# be published through the HTTPS reverse proxy. RTSP 8554/TCP and ICE 8189/UDP
+# must be restricted to the trusted LAN/VPN by the host firewall.
+#
+# Docker Desktop does not provide Linux host networking semantics. Use the
+# native installation or a Linux Docker host for this profile.
+
+x-service: &service
+  restart: unless-stopped
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  init: true
+  pids_limit: 128
+  mem_limit: 512m
+  stop_grace_period: 15s
+  logging:
+    driver: json-file
+    options:
+      max-size: 10m
+      max-file: "3"
+  network_mode: host
+
+services:
+  server:
+    <<: *service
+    platform: linux/${LIVEDOCK_ARCH:?set LIVEDOCK_ARCH from BUNDLE_ARCH}
+    image: livedock-server:${LIVEDOCK_BUNDLE:?set LIVEDOCK_BUNDLE from BUNDLE_VERSION}
+    build:
+      context: .
+      target: server
+    group_add: ["10002"]
+    env_file: "${LIVEDOCK_STATE:?set absolute LIVEDOCK_STATE}/server.env"
+    volumes:
+      - ${LIVEDOCK_STATE}/database:/var/lib/livedock
+      - ${LIVEDOCK_STATE}/master.key:/etc/livedock/master.key:ro
+      - ${LIVEDOCK_STATE}/server-logs:/var/log/livedock
+      - ${LIVEDOCK_STATE}/gateway-logs:/var/log/mediamtx:ro
+    healthcheck:
+      test: [CMD, /livedock-server, --healthcheck-server]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+  mediamtx:
+    <<: *service
+    platform: linux/${LIVEDOCK_ARCH}
+    image: livedock-mediamtx:${LIVEDOCK_BUNDLE}
+    build:
+      context: .
+      target: mediamtx
+    depends_on:
+      server:
+        condition: service_healthy
+    volumes:
+      - ${LIVEDOCK_STATE}/mediamtx.yml:/etc/mediamtx/mediamtx.yml:ro
+      - ${LIVEDOCK_STATE}/gateway-logs:/var/log/mediamtx
+    healthcheck:
+      test: [CMD, /livedock-health, --healthcheck-gateway]
+      interval: 10s
+      timeout: 3s
+      retries: 5

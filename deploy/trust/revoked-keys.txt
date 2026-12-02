@@ -1,0 +1,2 @@
+# Revoked LiveDock Server release key ids, one per line.
+# Comments and blank lines are ignored.

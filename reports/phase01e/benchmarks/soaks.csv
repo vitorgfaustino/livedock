@@ -1,0 +1,4 @@
+test_id,configuration,duration_s,cpu_mean_pct,cpu_median_pct,cpu_p95_pct,cpu_peak_pct,pss_first_kib,pss_last_kib,pss_mean_kib,pss_max_kib,cpu_temp_first_c,cpu_temp_mean_c,cpu_temp_max_c,cpu_temp_last_c,rendered_frames,dropped_frames,dropped_pct,reconnections,errors,thermal_status,interactions,battery_start_pct,battery_end_pct,classification
+E01,2x H.264 720p6,1799.3,32.42,30.47,50.86,59.45,24556,28372,27326,28804,49.138,49.90,53.761,51.215,22265,4,0.018,0,0,0,none,28,25,VALIDATED
+E02,4x H.264 720p6,1801.0,51.84,51.72,67.72,83.56,31631,36961,34093,44342,55.503,57.84,66.089,56.776,44600,5,0.011,0,0,0,none,25,19,VALIDATED_WITH_MEMORY_CAVEAT
+E03,6x H.264 360p6,1799.6,60.31,61.04,72.29,108.06,31882,45533,37687,52929,56.508,60.72,67.295,63.074,66861,16,0.024,0,0,0,none,19,14,FUNCTIONAL

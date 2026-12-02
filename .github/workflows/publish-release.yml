@@ -1,0 +1,213 @@
+name: Publish LiveDock Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Official version, for example 0.1.0-alpha.2'
+        required: true
+        type: string
+      channel:
+        description: 'Channel: alpha-internal, beta or stable'
+        required: true
+        default: 'alpha-internal'
+        type: string
+      tag:
+        description: 'Official Git tag, for example v0.1.0-alpha.2'
+        required: true
+        type: string
+      intake_tag:
+        description: 'Draft intake tag containing the release-set tarball'
+        required: true
+        type: string
+      intake_sha256:
+        description: 'SHA-256 of the release-set tarball'
+        required: true
+        type: string
+      authorized_by:
+        description: 'Owner authorization recorded in the signed manifest'
+        required: true
+        type: string
+      confirm:
+        description: 'Type PUBLISH to confirm the protected publication'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955 # v4.3.0
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Require trusted main workflow context
+        run: test '${{ github.ref }}' = 'refs/heads/main'
+      - uses: actions/setup-go@f111f3307d8850f501ac008e886eec1fd1932a34 # v5.3.0
+        with:
+          go-version: '1.26.11'
+          cache: false
+      - name: Require explicit confirmation
+        run: test '${{ inputs.confirm }}' = 'PUBLISH'
+      - name: Download the intake release set
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p intake
+          gh release download '${{ inputs.intake_tag }}' --dir intake --pattern 'livedock-release-set-*.tar.gz'
+          tarball="$(find intake -maxdepth 1 -type f -name 'livedock-release-set-*.tar.gz' | head -1)"
+          [[ -n "$tarball" ]] || { echo "release-set tarball not found" >&2; exit 1; }
+          actual="$(sha256sum "$tarball" | awk '{print $1}' | tr '[:upper:]' '[:lower:]')"
+          expected="$(printf '%s' '${{ inputs.intake_sha256 }}' | tr '[:upper:]' '[:lower:]')"
+          [[ "$actual" == "$expected" ]] || { echo "intake checksum mismatch" >&2; exit 1; }
+          mkdir -p release-set
+          tar -xzf "$tarball" -C release-set
+          set_root="$(find release-set -maxdepth 1 -type d -name 'livedock-release-set-*' | head -1)"
+          [[ -n "$set_root" ]] || { echo "release-set root not found" >&2; exit 1; }
+          printf 'SET_ROOT=%s\n' "$set_root" >> "$GITHUB_ENV"
+      - name: Verify Ed25519 manifest and every artifact
+        run: |
+          scripts/release/verify-server-release.sh \
+            --manifest "$SET_ROOT/release-manifest.json" \
+            --root "$SET_ROOT" \
+            --trusted-keys-dir deploy/trust/server-release-keys \
+            --revoked-keys deploy/trust/revoked-keys.txt \
+            --expected-key-sha256 "$(cat deploy/trust/server-release-key.sha256)" \
+            --cert-pin-file docs/release/android-release-cert.sha256 \
+            --require-state official-release \
+            --subset all
+      - name: Validate version, channel, tag, authorization and commit
+        run: |
+          python3 - <<'PY'
+          import json, os, re, subprocess, sys
+          manifest = json.load(open(os.path.join(os.environ["SET_ROOT"], "release-manifest.json")))
+          expected = {
+              "version": os.environ["INPUT_VERSION"],
+              "channel": os.environ["INPUT_CHANNEL"],
+              "tag": os.environ["INPUT_TAG"],
+              "authorized_by": os.environ["INPUT_AUTHORIZED_BY"],
+          }
+          errors = []
+          if manifest.get("state") != "official-release":
+              errors.append("manifest state is not official-release")
+          source = manifest.get("source", {})
+          if source.get("repository") != os.environ["GITHUB_REPOSITORY"]:
+              errors.append("manifest source.repository does not match the public repository")
+          if source.get("ref") != "refs/heads/main":
+              errors.append("manifest source.ref is not refs/heads/main")
+          build_ref = source.get("build_ref", "")
+          if build_ref and not re.fullmatch(
+              r"refs/heads/(?:main|release/candidates/[0-9]+\.[0-9]+\.[0-9]+(?:-[A-Za-z0-9.-]+)?/attempt-[0-9]{2,})",
+              build_ref,
+          ):
+              errors.append("manifest source.build_ref is not an authorized distribution ref")
+          candidate = re.fullmatch(
+              r"refs/heads/release/candidates/([0-9]+\.[0-9]+\.[0-9]+(?:-[A-Za-z0-9.-]+)?)/attempt-[0-9]{2,}",
+              build_ref,
+          )
+          if candidate and manifest.get("version") != candidate.group(1):
+              errors.append("manifest version does not match the candidate ref version")
+          for key, value in expected.items():
+              if key == "tag":
+                  if manifest.get("publication", {}).get("tag") != value:
+                      errors.append("publication tag mismatch")
+              elif key == "authorized_by":
+                  if manifest.get("publication", {}).get("authorized_by") != value:
+                      errors.append("publication authorization mismatch")
+              elif manifest.get(key) != value:
+                  errors.append(f"{key} mismatch")
+          planned = f"https://github.com/{os.environ['GITHUB_REPOSITORY']}/releases/tag/{expected['tag']}"
+          if manifest.get("publication", {}).get("release_url") != planned:
+              errors.append("planned release URL mismatch")
+          if errors:
+              print("\n".join(errors), file=sys.stderr)
+              raise SystemExit(1)
+          commit = manifest["commit"]
+          subprocess.run(["git", "fetch", "origin", "main:refs/remotes/origin/main"], check=True)
+          subprocess.run(["git", "merge-base", "--is-ancestor", commit, "origin/main"], check=True)
+          print(f"release commit {commit} is integrated in main")
+          PY
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+          INPUT_CHANNEL: ${{ inputs.channel }}
+          INPUT_TAG: ${{ inputs.tag }}
+          INPUT_AUTHORIZED_BY: ${{ inputs.authorized_by }}
+      - name: Ensure the intake is a draft and the official tag is unused
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          [[ '${{ inputs.intake_tag }}' != '${{ inputs.tag }}' ]] || { echo "intake and official tags must differ" >&2; exit 1; }
+          draft="$(gh release view '${{ inputs.intake_tag }}' --json isDraft --jq '.isDraft')"
+          [[ "$draft" == "true" ]] || { echo "intake release is not a draft" >&2; exit 1; }
+          if gh release view '${{ inputs.tag }}' >/dev/null 2>&1; then
+            echo "official release already exists" >&2
+            exit 1
+          fi
+      - name: Select official assets and generate published checksums
+        run: |
+          mkdir -p publish
+          version='${{ inputs.version }}'
+          cp "$SET_ROOT/release-manifest.json" "$SET_ROOT/release-manifest.json.ed25519.sig" "$SET_ROOT/SHA256SUMS" publish/
+          cp "$SET_ROOT/android/livedock-app-${version}-release.apk" publish/
+          cp "$SET_ROOT/android/livedock-app-${version}-release.metadata.json" publish/
+          cp "$SET_ROOT/android/SBOM.cdx.json" publish/android-SBOM.cdx.json
+          cp "$SET_ROOT/server/livedock-server-linux-"* "$SET_ROOT/server/livedock-verify-release-linux-"* \
+             "$SET_ROOT/server/livedock-admin-linux-"* publish/
+          cp "$SET_ROOT/server/livedock-bundle-"*.tar.gz "$SET_ROOT/server/livedock-bundle-"*.tar.gz.sha256 publish/
+          cp "$SET_ROOT/server/SBOM-"*.cdx.json publish/
+          cp "$SET_ROOT/homologation/"*.json publish/
+          cp docs/release/livedock-release-cert.pem publish/
+          (
+            cd publish
+            sha256sum ./* > PUBLISHED-SHA256SUMS
+          )
+          {
+            echo "LiveDock ${version} (${{ inputs.channel }})"
+            echo ""
+            echo "Commit: $(python3 -c 'import json,sys;print(json.load(open(sys.argv[1]))["commit"])' "$SET_ROOT/release-manifest.json")"
+            echo ""
+            echo "Verify release-manifest.json.ed25519.sig with the pinned Server public key,"
+            echo "verify SHA256SUMS and the APK certificate before installing."
+            echo "Homologation caveats and evidence are published with this release."
+            echo "No debug or unsigned APK is part of this release."
+          } > publish/RELEASE-NOTES.md
+      - name: Upload validated publication set
+        uses: actions/upload-artifact@65c4c4a1ddee5b72f698fdd19549f0f0fb45cf08 # v4.6.0
+        with:
+          name: publication-set
+          path: publish
+          retention-days: 7
+
+  publish:
+    needs: validate
+    runs-on: ubuntu-latest
+    environment:
+      name: github-release-${{ inputs.channel }}
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: publication-set
+          path: publish
+      - name: Publish approved release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          commit="$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1]))["commit"])' publish/release-manifest.json)"
+          if [[ '${{ inputs.channel }}' == 'stable' ]]; then
+            channel_flags=(--latest)
+          else
+            channel_flags=(--prerelease)
+          fi
+          gh release create '${{ inputs.tag }}' \
+            --target "$commit" \
+            --title "LiveDock ${{ inputs.version }}" \
+            --notes-file publish/RELEASE-NOTES.md \
+            "${channel_flags[@]}" \
+            publish/*
+          gh release view '${{ inputs.tag }}' --json url --jq '.url'

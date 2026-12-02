@@ -1,0 +1,43 @@
+{
+  "schema": "livedock.android.homologation/v1",
+  "status": "approved-with-caveats",
+  "approved_at": "2026-11-26",
+  "recorded_at": "2026-11-27T00:00:00Z",
+  "artifact": {
+    "file": "livedock-app-0.1.0-alpha.1-release.apk",
+    "size_bytes": 1858498,
+    "sha256": "5ec0454005c20c25c6f748c85072afdb11c3dd30e6e79b37d1214d9eae9fd87d"
+  },
+  "identity": {
+    "application_id": "app.livedock.android",
+    "version_name": "0.1.0-alpha.1",
+    "version_code": 1,
+    "label": "LiveDock",
+    "min_sdk": 31,
+    "target_sdk": 34
+  },
+  "signing": {
+    "scheme": "APK Signature Scheme v3",
+    "certificate_sha256": "ce48ca3574bc1aee866d6016c4915afde8fe53dbc659150817d766bfac36a17b",
+    "certificate_file": "docs/release/livedock-release-cert.pem",
+    "fingerprint_file": "docs/release/android-release-cert.sha256"
+  },
+  "device": {
+    "model": "reference Android tablet",
+    "installation": "byte-identical to the signed artifact"
+  },
+  "evidence": [
+    "docs/android/PHASE-07E-HOMOLOGATION-CHECKLIST.md",
+    "docs/audits/PHASE-07E-ANDROID-IDENTITY.md"
+  ],
+  "caveats": [
+    "H.265 individual playback was partial.",
+    "Individual audio controls were partial.",
+    "Splash and portrait/landscape were not fully revalidated.",
+    "Direct LAN/VPN was unavailable; managed validation used a reversible USB/HTTPS tunnel."
+  ],
+  "promotion": {
+    "allowed_next_state": "homologated-artifact",
+    "official_release": false
+  }
+}

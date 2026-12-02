@@ -1,0 +1,31 @@
+# Optional Docker Compose profile for the LiveDock MediaMTX Gateway.
+#
+# Native systemd installation is the preferred path for development and homologation. This file uses the
+# official MediaMTX image (no custom image is built) and host networking, which
+# is required for predictable WebRTC ICE on Linux. On Docker Desktop, host
+# networking does not behave like Linux; use the native installation there.
+#
+# 1. cp gateway/config/mediamtx.example.yml gateway/config/mediamtx.local.yml
+# 2. edit placeholders in mediamtx.local.yml
+# 3. chmod 0640 gateway/config/mediamtx.local.yml
+# 4. docker compose -f gateway/docker-compose.example.yml up -d
+#
+# Do not commit mediamtx.local.yml. The image tag is pinned; do not use latest.
+
+services:
+  mediamtx:
+    image: bluenviron/mediamtx:1.21.4
+    container_name: livedock-mediamtx
+    restart: unless-stopped
+    network_mode: host
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m,mode=1777
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    volumes:
+      - ${MEDIAMTX_CONFIG:-./config/mediamtx.local.yml}:/etc/mediamtx/mediamtx.yml:ro
+    command: ["/etc/mediamtx/mediamtx.yml"]
+    stop_grace_period: 15s

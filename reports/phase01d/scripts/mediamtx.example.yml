@@ -1,0 +1,14 @@
+# Loopback-only MediaMTX configuration for CamDeck Phase 01D fixtures.
+logLevel: warn
+rtspAddress: 127.0.0.1:8554
+rtspTransports: [tcp]
+rtmp: no
+hls: no
+webrtc: no
+srt: no
+api: no
+metrics: no
+pprof: no
+playback: no
+paths:
+  all_others:

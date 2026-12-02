@@ -1,0 +1,177 @@
+{{define "content"}}
+<div class="monitor-shell">
+  <aside class="monitor-panel" id="monitor-panel" aria-label="Seleção de câmeras e layout">
+    <div class="panel-head">
+      <div>
+        <p class="eyebrow">LiveDock Web</p>
+        <h1>Monitoramento</h1>
+      </div>
+      <button type="button" class="icon-button panel-close" id="panel-close" aria-label="Fechar painel de câmeras" title="Fechar painel">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+      </button>
+    </div>
+
+    <div class="panel-body">
+      <section class="panel-section" aria-labelledby="layout-title">
+        <h2 id="layout-title">Layout</h2>
+        <div class="layout-picker" role="group" aria-label="Posições na grade">
+          <button type="button" class="layout-option" data-layout="1" aria-pressed="false">1</button>
+          <button type="button" class="layout-option" data-layout="2" aria-pressed="false">2</button>
+          <button type="button" class="layout-option" data-layout="4" aria-pressed="false">4</button>
+          <button type="button" class="layout-option" data-layout="6" aria-pressed="false">6</button>
+          <button type="button" class="layout-option" data-layout="9" aria-pressed="false">9</button>
+          <button type="button" class="layout-option" data-layout="12" aria-pressed="false">12</button>
+        </div>
+      </section>
+
+      <details class="panel-advanced" id="advanced-settings">
+        <summary>
+          <span>Configurações avançadas</span>
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path>
+          </svg>
+        </summary>
+        <div class="advanced-body">
+          <label for="protocol-select">Protocolo</label>
+          <select id="protocol-select">
+            <option value="auto">Automático (WebRTC, depois HLS)</option>
+            <option value="webrtc">WebRTC</option>
+            <option value="hls">HLS</option>
+          </select>
+          <p class="hint">WebRTC tem menor latência. HLS funciona quando a rede não permite ICE/UDP.</p>
+          <label class="check"><input type="checkbox" id="indicators-toggle" checked> Mostrar indicadores de conexão</label>
+          <p class="hint">O quadro preserva a proporção da origem. Estatísticas mostra resolução, FPS e taxa.</p>
+          <p class="advanced-note"><strong>Privacidade</strong> Sem gravação, miniaturas ou persistência de imagens. Players encerram ao ocultar a aba ou sair do monitoramento.</p>
+          <p class="hint">A grade usa até 6 players ativos; páginas ocultas não iniciam conexões.</p>
+        </div>
+      </details>
+
+      <section class="panel-section panel-cameras" aria-labelledby="cameras-title">
+        <div class="camera-catalog-head">
+          <div class="camera-catalog-title">
+            <h2 id="cameras-title">Câmeras</h2>
+          </div>
+          {{if .Data.Cameras}}
+          <label class="camera-search" for="camera-search">
+            <span class="sr-only">Buscar câmera por nome</span>
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2"></circle>
+              <path d="M15.5 15.5L21 21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path>
+            </svg>
+            <input id="camera-search" type="search" placeholder="Buscar por nome" autocomplete="off" spellcheck="false">
+          </label>
+          <div class="camera-bulk" role="group" aria-label="Seleção de câmeras">
+            <button type="button" class="button small" id="select-all">Selecionar todas</button>
+            <button type="button" class="button small" id="select-results" hidden>Selecionar exibidas</button>
+            <button type="button" class="button small" id="clear-selection">Limpar seleção</button>
+          </div>
+          <p class="camera-bulk-note" id="camera-bulk-note" hidden></p>
+          <p class="camera-summary" id="camera-summary" role="status" aria-live="polite">{{len .Data.Cameras}} câmeras autorizadas</p>
+          {{end}}
+        </div>
+        {{if .Data.Cameras}}
+        <div class="camera-choices" id="camera-choices">
+          {{range .Data.Cameras}}
+          <label class="camera-choice{{if not .Enabled}} is-disabled{{end}}">
+            <input type="checkbox" data-camera-id="{{.ID}}" data-camera-name="{{.Name}}" data-camera-path="{{.Path}}" data-camera-main-path="{{.MainPath}}" data-camera-sub-path="{{.SubPath}}" data-camera-enabled="{{if .Enabled}}true{{else}}false{{end}}" value="{{.ID}}" {{if not .Enabled}}disabled{{end}}>
+            <span class="camera-choice-text">
+              <strong>{{.Name}}</strong>
+              <span class="camera-unavailable" {{if .Enabled}}hidden{{end}}>indisponível</span>
+            </span>
+          </label>
+          {{end}}
+        </div>
+        <p class="camera-filter-empty" id="camera-filter-empty" hidden>Nenhuma câmera corresponde à busca.</p>
+        {{else}}
+        <div class="panel-empty">
+          <p>Nenhuma câmera autorizada para este usuário.</p>
+          {{if .Data.IsAdmin}}<a class="button small" href="/cameras/new">Cadastrar câmera</a>{{end}}
+        </div>
+        {{end}}
+      </section>
+    </div>
+
+    {{if .Data.Cameras}}
+    <div class="panel-footer">
+      <span id="panel-selection-count">0 selecionadas</span>
+      <button type="button" class="button small" id="panel-done">Concluir</button>
+    </div>
+    {{end}}
+  </aside>
+  <div class="panel-backdrop" id="panel-backdrop" hidden></div>
+
+  <section class="monitor-stage" id="monitor-stage" aria-label="Grade de monitoramento">
+    <div class="stage-bar">
+      <button type="button" class="button small stage-control panel-toggle camera-toggle" id="panel-toggle" aria-controls="monitor-panel" aria-expanded="false" aria-label="Abrir seleção de câmeras" title="Abrir seleção de câmeras">
+        <svg class="control-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <rect x="2.5" y="7" width="14" height="10" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"></rect>
+          <path d="M16.5 10.5l4-2v7l-4-2z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"></path>
+        </svg>
+        <span class="control-label">Câmeras</span>
+        <span class="camera-toggle-count" id="panel-selected-count" hidden>0</span>
+        <svg class="camera-toggle-chevron" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path d="M7 10l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path>
+        </svg>
+      </button>
+      <p class="stage-status" id="stage-status" role="status" aria-live="polite">Selecione uma câmera para iniciar.</p>
+      <div class="stage-actions">
+        <button type="button" class="button small stage-control stage-tool" id="stats-button" aria-pressed="false" aria-label="Mostrar estatísticas" title="Mostrar estatísticas">
+          <svg class="control-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path d="M4 19h16M6 16V9M11 16V4M16 16v-5M21 16v-3" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"></path>
+          </svg>
+          <span class="control-label">Estatísticas</span>
+        </button>
+        <div class="stage-volume" id="stage-volume">
+          <button type="button" class="button small stage-control stage-tool volume-toggle" id="volume-toggle" aria-expanded="false" aria-controls="volume-panel" aria-label="Ajustar volume: 70%" title="Ajustar volume">
+            <svg class="control-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path d="M4 9.5h3.5L12 5.5v13L7.5 14.5H4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"></path>
+              <path class="volume-wave" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"></path>
+            </svg>
+            <span class="control-label">Volume</span>
+          </button>
+          <div class="volume-panel" id="volume-panel">
+            <label for="volume-range">Volume <output id="volume-output" for="volume-range">70%</output></label>
+            <input type="range" id="volume-range" min="0" max="1" step="0.05" value="0.7" aria-label="Volume do áudio ativo">
+          </div>
+        </div>
+        <button type="button" class="button small stage-control stage-tool" id="fullscreen-button" aria-pressed="false" aria-label="Entrar em tela cheia" title="Entrar em tela cheia">
+          <svg class="control-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"></path>
+          </svg>
+          <span class="control-label">Tela cheia</span>
+        </button>
+      </div>
+    </div>
+
+    <p class="stage-alert" id="stage-alert" aria-hidden="true" hidden></p>
+
+    <div class="monitor-grid" id="monitor-grid" data-layout="2" data-csrf="{{.CSRF}}" data-user-id="{{.User.ID}}"></div>
+
+    <button type="button" class="page-arrow page-prev" id="page-prev" aria-label="Página anterior" hidden>
+      <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false">
+        <path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </button>
+    <button type="button" class="page-arrow page-next" id="page-next" aria-label="Próxima página" hidden>
+      <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false">
+        <path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </button>
+    <p class="page-indicator" id="page-indicator" role="status" aria-live="polite" hidden>1 de 1</p>
+
+    <div class="stage-empty" id="stage-empty">
+      {{if .Data.Cameras}}
+      <h2>Nenhuma câmera selecionada</h2>
+      <p>Escolha câmeras autorizadas no seletor. Apenas as câmeras visíveis iniciam conexão.</p>
+      {{else}}
+      <h2>Sem câmeras disponíveis</h2>
+      <p>{{if .Data.IsAdmin}}Cadastre uma câmera para começar a monitorar.{{else}}Solicite acesso a uma câmera ao administrador.{{end}}</p>
+      {{end}}
+    </div>
+
+    <noscript><div class="notice error">O monitoramento requer JavaScript local para reproduzir as câmeras.</div></noscript>
+  </section>
+</div>
+{{end}}

@@ -1,0 +1,11 @@
+/var/log/livedock/livedock-server.log {
+    daily
+    rotate 7
+    maxsize 10M
+    missingok
+    notifempty
+    compress
+    delaycompress
+    copytruncate
+    su livedock livedock
+}

@@ -1,0 +1,11 @@
+/var/log/mediamtx/mediamtx.log {
+    daily
+    rotate 7
+    maxsize 10M
+    missingok
+    notifempty
+    compress
+    delaycompress
+    copytruncate
+    su mediamtx mediamtx
+}

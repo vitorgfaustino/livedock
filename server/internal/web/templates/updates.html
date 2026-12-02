@@ -1,0 +1,185 @@
+{{define "content"}}
+<div class="page-head">
+  <div>
+    <h1>Atualizações Android</h1>
+    <p class="muted">APKs disponibilizados pelo administrador e distribuídos pelo próprio LiveDock Server. O servidor não assina APKs e não certifica a autenticidade do arquivo; a chave privada de release permanece fora dele. O upload cria um rascunho; publicar exige confirmação.</p>
+  </div>
+  <a class="button primary" href="#upload-apk">Enviar APK</a>
+</div>
+
+{{if .Data.UploadMessage}}<div class="notice" role="status">{{.Data.UploadMessage}}</div>{{end}}
+{{if .Data.FileMissing}}<div class="notice error" role="alert">A versão publicada referencia um arquivo ausente ou divergente. Novos downloads são bloqueados até a inconsistência ser corrigida.</div>{{end}}
+
+<div class="update-summary">
+  <div class="update-stat"><span class="update-stat-label">Dispositivos gerenciados</span><strong>{{.Data.DeviceSummary.Active}}</strong></div>
+  <div class="update-stat"><span class="update-stat-label">Desatualizados</span><strong>{{.Data.DeviceSummary.Outdated}}</strong></div>
+  <div class="update-stat"><span class="update-stat-label">Atualizados</span><strong>{{.Data.DeviceSummary.UpToDate}}</strong></div>
+  <div class="update-stat"><span class="update-stat-label">Sem informação</span><strong>{{.Data.DeviceSummary.Unknown}}</strong></div>
+  <div class="update-stat"><span class="update-stat-label">Incompatíveis</span><strong>{{.Data.DeviceSummary.Incompatible}}</strong></div>
+  {{if .Data.DeviceSummary.NoRelease}}<div class="update-stat"><span class="update-stat-label">Sem versão publicada</span><strong>{{.Data.DeviceSummary.NoRelease}}</strong></div>{{end}}
+  {{if .Data.DeviceSummary.Development}}<div class="update-stat"><span class="update-stat-label">Desenvolvimento</span><strong>{{.Data.DeviceSummary.Development}}</strong></div>{{end}}
+  {{if .Data.DeviceSummary.Superseded}}<div class="update-stat"><span class="update-stat-label">Versão superior</span><strong>{{.Data.DeviceSummary.Superseded}}</strong></div>{{end}}
+</div>
+{{if .Data.Recommended}}{{else}}<div class="notice" role="status">Nenhuma versão está publicada. Os dispositivos com telemetria aparecem como “sem versão publicada”; isso não significa ausência de informação do APP.</div>{{end}}
+
+<section class="card update-published" aria-labelledby="published-heading">
+  <div class="update-section-head">
+    <div>
+      <p class="eyebrow">Canal default</p>
+      <h2 id="published-heading">Versão publicada</h2>
+    </div>
+    {{if .Data.Recommended}}<span class="badge ok">recomendada</span>{{end}}
+  </div>
+  {{if .Data.Recommended}}
+  <dl class="update-meta">
+    <div><dt>Versão</dt><dd><strong>{{.Data.Recommended.Update.VersionName}}</strong> ({{.Data.Recommended.Update.VersionCode}})</dd></div>
+    <div><dt>Tamanho</dt><dd>{{.Data.Recommended.SizeLabel}}</dd></div>
+    <div><dt>Publicada em</dt><dd>{{.Data.Recommended.PublishedDate}}</dd></div>
+    <div><dt>SHA-256</dt><dd><code class="hash">{{.Data.Recommended.Update.SHA256}}</code></dd></div>
+    <div><dt>Android</dt><dd>minSdk {{.Data.Recommended.Update.MinSDK}} · targetSdk {{.Data.Recommended.Update.TargetSDK}}</dd></div>
+  </dl>
+  {{if .Data.Recommended.Update.ReleaseNotes}}<div class="update-notes">{{.Data.Recommended.Update.ReleaseNotes}}</div>{{end}}
+  {{else}}
+  <div class="empty update-empty">
+    <h2>Nenhuma versão publicada</h2>
+    <p>Envie um APK, confira os metadados, revise as notas e publique com confirmação explícita.</p>
+  </div>
+  {{end}}
+</section>
+
+<section class="card" id="upload-apk" aria-labelledby="upload-heading">
+  <div class="update-section-head">
+    <div>
+      <p class="eyebrow">Upload e metadados</p>
+      <h2 id="upload-heading">Enviar APK</h2>
+    </div>
+    <span class="badge neutral">máximo {{.Data.MaxBytes}}</span>
+  </div>
+  <div class="notice update-responsibility" role="note">
+    <strong>Responsabilidade do administrador</strong>
+    <p>Disponibilize somente APKs de origem confiável. O LiveDock Server verifica a estrutura, os metadados e a integridade do arquivo, mas não certifica sua autenticidade ou segurança. A compatibilidade da assinatura é verificada pelo aplicativo e pelo instalador do Android.</p>
+  </div>
+  <p class="muted">O Server aceita APK completo com o package configurado, estrutura ZIP válida, manifesto legível e metadados compatíveis. AAB, APKs split e builds debug são recusados. O upload não publica automaticamente.</p>
+  <form method="post" action="/updates" enctype="multipart/form-data" class="update-upload-form">
+    <input type="hidden" name="csrf_token" value="{{.CSRF}}">
+    <label>Notas da versão (opcional)
+      <textarea name="release_notes" rows="4" maxlength="4000" placeholder="Principais mudanças desta versão"></textarea>
+    </label>
+    <label class="check update-trust">
+      <input type="checkbox" name="trust_confirmed" value="true" required>
+      <span>Confirmo que o APK possui origem confiável.</span>
+    </label>
+    <label>Arquivo APK
+      <input type="file" name="file" accept=".apk,application/vnd.android.package-archive" required>
+      <span class="hint">O nome do arquivo é ignorado; o Server calcula o SHA-256 e usa um nome próprio.</span>
+    </label>
+    <div class="form-actions">
+      <button class="primary" type="submit">Enviar e conferir metadados</button>
+    </div>
+  </form>
+</section>
+
+<section aria-labelledby="history-heading">
+  <div class="update-section-head">
+    <div>
+      <p class="eyebrow">Histórico auditável</p>
+      <h2 id="history-heading">APKs gerenciados</h2>
+    </div>
+  </div>
+  {{if .Data.Updates}}
+  <div class="table-wrap">
+    <table class="updates-table">
+      <thead><tr><th>Versão</th><th>Estado</th><th>Metadados</th><th>Tamanho</th><th>Upload</th><th>Publicação</th><th>Notas</th><th class="actions">Ações</th></tr></thead>
+      <tbody>
+      {{range .Data.Updates}}
+        <tr>
+          <td>
+            <strong>{{.Update.VersionName}}</strong><br>
+            <span class="muted">VersionCode {{.Update.VersionCode}}</span><br>
+            <code class="hash">{{.Update.SHA256}}</code>
+            {{if not .FileOK}}<br><span class="badge warn">arquivo ausente</span>{{end}}
+          </td>
+          <td>
+            <span class="badge {{if eq .Update.Status "published"}}ok{{else if eq .Update.Status "draft"}}neutral{{else}}off{{end}}">{{.StatusLabel}}</span>
+            {{if .WithdrawnDate}}<br><span class="muted">retirada {{.WithdrawnDate}}</span>{{end}}
+            {{if .ArchivedDate}}<br><span class="muted">arquivo {{.ArchivedDate}}</span>{{end}}
+          </td>
+          <td><span class="validation-text">{{.Update.MetadataSummary}}</span></td>
+          <td>{{.SizeLabel}}</td>
+          <td>{{.UploadedLabel}}<br><span class="muted">{{.Update.UploadedByName}}</span></td>
+          <td>{{if .PublishedDate}}{{.PublishedDate}}{{else}}<span class="muted">—</span>{{end}}</td>
+          <td>
+            <form method="post" action="/updates/{{.Update.ID}}/notes" class="update-notes-form">
+              <input type="hidden" name="csrf_token" value="{{$.CSRF}}">
+              <textarea name="release_notes" rows="3" maxlength="4000" aria-label="Notas da versão {{.Update.VersionName}}">{{.Update.ReleaseNotes}}</textarea>
+              <button class="button small" type="submit">Salvar notas</button>
+            </form>
+          </td>
+          <td class="actions update-actions">
+            <div class="row-actions">
+            {{if .CanPublish}}
+            <form method="post" action="/updates/{{.Update.ID}}/publish" data-confirm="Publicar {{.Update.VersionName}} como versão recomendada? Versões já baixadas não são removidas dos dispositivos.">
+              <input type="hidden" name="csrf_token" value="{{$.CSRF}}">
+              <button class="button small primary" type="submit">Publicar</button>
+            </form>
+            {{end}}
+            {{if .CanWithdraw}}
+            <form method="post" action="/updates/{{.Update.ID}}/withdraw" data-confirm="Retirar {{.Update.VersionName}} da distribuição? A versão não será desinstalada dos dispositivos que já a instalaram.">
+              <input type="hidden" name="csrf_token" value="{{$.CSRF}}">
+              <button class="button small" type="submit">Retirar</button>
+            </form>
+            {{end}}
+            {{if .CanArchive}}
+            <form method="post" action="/updates/{{.Update.ID}}/archive" data-confirm="Arquivar {{.Update.VersionName}}? O histórico será preservado.">
+              <input type="hidden" name="csrf_token" value="{{$.CSRF}}">
+              <button class="button small" type="submit">Arquivar</button>
+            </form>
+            {{end}}
+            {{if .CanDelete}}
+            <form method="post" action="/updates/{{.Update.ID}}/delete" data-confirm="Excluir {{.Update.VersionName}} e o arquivo não publicado? Esta ação não pode ser desfeita.">
+              <input type="hidden" name="csrf_token" value="{{$.CSRF}}">
+              <button class="button small danger" type="submit">Excluir</button>
+            </form>
+            {{end}}
+            </div>
+          </td>
+        </tr>
+      {{end}}
+      </tbody>
+    </table>
+  </div>
+  {{else}}
+  <div class="empty">
+    <h2>Nenhum APK enviado</h2>
+    <p>O primeiro upload aparecerá aqui como rascunho.</p>
+  </div>
+  {{end}}
+</section>
+
+<section aria-labelledby="audit-heading">
+  <div class="update-section-head">
+    <div>
+      <p class="eyebrow">Últimas ações</p>
+      <h2 id="audit-heading">Auditoria administrativa</h2>
+    </div>
+  </div>
+  {{if .Data.Audit}}
+  <div class="table-wrap">
+    <table class="audit-table">
+      <thead><tr><th>Data</th><th>Administrador</th><th>Ação</th><th>APK</th><th>Detalhe</th></tr></thead>
+      <tbody>
+      {{range .Data.Audit}}
+        <tr>
+          <td>{{.CreatedLabel}}</td>
+          <td>{{if .ActorName}}{{.ActorName}}{{else}}<span class="muted">—</span>{{end}}</td>
+          <td><code>{{.Action}}</code></td>
+          <td><code>{{if .UpdateID}}{{.UpdateID}}{{else}}—{{end}}</code></td>
+          <td>{{.Detail}}</td>
+        </tr>
+      {{end}}
+      </tbody>
+    </table>
+  </div>
+  {{else}}<p class="muted">Nenhuma ação registrada.</p>{{end}}
+</section>
+{{end}}

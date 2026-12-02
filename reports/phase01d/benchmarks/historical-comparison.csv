@@ -1,0 +1,7 @@
+source_phase,scenario,artifact,codec,resolution,fps,active_streams,duration_s,cpu_mean_pct,cpu_peak_pct,pss_kib,temperature_c,first_frame_ms,dropped_frames,reconnections,method_note
+03C,1 camera 720p,release-test 1576133 bytes 8feabf11...,H.264,1280x720,6,1,120,17.6,17.8,21504,57.0,1095,0,0,CPU by top windows; normalization unconfirmed; no direct comparison; pre-01C app; real camera endpoint
+03C,2 cameras H.264,release-test 1576133 bytes 8feabf11...,H.264,1280x720+640x360,6,2,120,29.4,29.7,24803,59.2,944,0,0,CPU by top windows; normalization unconfirmed; no direct comparison; mixed resolutions
+03C,3 cameras H.264,release-test 1576133 bytes 8feabf11...,H.264,1280x720+640x360+1280x720,6,3,120,46.3,47.1,25155,65.2,,0,0,CPU by top windows; normalization unconfirmed; no direct comparison; mixed resolutions
+01B,1 camera 720p 6 FPS,release-test 6a00f53a...,H.264,1280x720,6,1,120,23.38,38.78,21867,52.0,,0,0,Per-core /proc formula; different artifact/fixture/window; no direct comparison; PSS start value; synthetic fixture
+01B,2 cameras 720p 6 FPS,release-test 6a00f53a...,H.264,1280x720,6,2,120,35.33,47.14,26525,,,0,0,Per-core /proc formula; different artifact/fixture/window; no direct comparison; PSS start value; synthetic fixtures
+01B,Soak 2 cameras 600 s,release-test 6a00f53a...,H.264,1280x720,6,2,600,33.62,47.14,26525,52.0,,0,0,Per-core /proc formula; different artifact/fixture/window; no direct comparison; PSS start value; final PSS 28503 KiB; CPU mean 33.62%

@@ -1,0 +1,13 @@
+{{define "content"}}
+<section class="card narrow">
+  <h1>Excluir câmera</h1>
+  <p>Excluir <strong>{{.Data.Camera.Name}}</strong> remove a origem cifrada, as permissões associadas e o caminho <code>{{.Data.Camera.Path}}</code> do Gateway.</p>
+  <form method="post" action="/cameras/{{.Data.Camera.ID}}/delete" class="stack">
+    <input type="hidden" name="csrf_token" value="{{.CSRF}}">
+    <div class="form-actions">
+      <button class="danger" type="submit">Excluir definitivamente</button>
+      <a class="button" href="/cameras">Cancelar</a>
+    </div>
+  </form>
+</section>
+{{end}}

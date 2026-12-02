@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:gravity="center_vertical"
+    android:minHeight="76dp"
+    android:orientation="horizontal"
+    android:paddingStart="4dp"
+    android:paddingTop="8dp"
+    android:paddingEnd="6dp"
+    android:paddingBottom="8dp">
+
+    <CheckBox
+        android:id="@+id/camera_selected"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:buttonTint="@color/hp_accent"
+        android:contentDescription="@string/select_camera_for_grid"
+        android:gravity="center" />
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="2dp"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/camera_name"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/hp_text"
+            android:textSize="16sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/camera_details"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="3dp"
+            android:ellipsize="end"
+            android:maxLines="2"
+            android:textColor="@color/hp_muted"
+            android:textSize="12sp" />
+    </LinearLayout>
+
+    <Button
+        android:id="@+id/open_camera_button"
+        android:layout_width="wrap_content"
+        android:layout_height="48dp"
+        android:layout_marginStart="6dp"
+        android:backgroundTint="@color/hp_accent"
+        android:drawableStart="@drawable/ic_play"
+        android:drawablePadding="4dp"
+        android:drawableTint="@color/hp_accent_ink"
+        android:minWidth="72dp"
+        android:minHeight="0dp"
+        android:paddingStart="12dp"
+        android:paddingEnd="14dp"
+        android:text="@string/open_camera"
+        android:textAllCaps="false"
+        android:textColor="@color/hp_accent_ink"
+        android:textSize="13sp"
+        android:textStyle="bold" />
+
+    <ImageButton
+        android:id="@+id/more_camera_button"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:layout_marginStart="2dp"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:contentDescription="@string/more_camera_actions_generic"
+        android:padding="12dp"
+        android:src="@drawable/ic_more_vert"
+        app:tint="@color/hp_text" />
+</LinearLayout>

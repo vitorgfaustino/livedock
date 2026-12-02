@@ -1,0 +1,34 @@
+[Unit]
+Description=LiveDock privileged media stop helper
+Documentation=https://github.com/livedock/livedock
+
+[Service]
+Type=oneshot
+ExecStart=/opt/livedock/livedock-watchdog apply-stop
+User=root
+Group=root
+TimeoutStartSec=15s
+UMask=0027
+NoNewPrivileges=true
+PrivateDevices=true
+PrivateTmp=true
+ProtectClock=true
+ProtectControlGroups=true
+ProtectHome=true
+ProtectHostname=true
+ProtectKernelModules=true
+ProtectKernelTunables=true
+ProtectSystem=strict
+ProtectProc=invisible
+ProcSubset=pid
+ReadWritePaths=/run/livedock-watchdog /var/lib/livedock-watchdog
+RestrictAddressFamilies=AF_UNIX AF_NETLINK
+RestrictNamespaces=true
+RestrictRealtime=true
+RestrictSUIDSGID=true
+LockPersonality=true
+CapabilityBoundingSet=
+AmbientCapabilities=
+MemoryMax=32M
+TasksMax=8
+SyslogIdentifier=livedock-watchdog-apply

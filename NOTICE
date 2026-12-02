@@ -1,0 +1,47 @@
+LiveDock
+Copyright 2026 the LiveDock project contributors
+
+This product includes software developed by third parties. The components
+listed below retain their respective upstream licenses. Their full license
+texts and notices remain available from the upstream projects.
+
+Android application
+-------------------
+- AndroidX Core KTX (androidx.core:core-ktx) - Apache License 2.0
+- AndroidX AppCompat (androidx.appcompat:appcompat) - Apache License 2.0
+- AndroidX Media3 ExoPlayer and RTSP (androidx.media3) - Apache License 2.0
+- Kotlin standard library and Android Gradle plugin - Apache License 2.0
+- Gradle Wrapper - Apache License 2.0
+
+LiveDock Server
+---------------
+- Go standard library - BSD-3-Clause
+- modernc.org/sqlite - BSD-3-Clause
+- golang.org/x/crypto - BSD-3-Clause
+- github.com/youmark/pkcs8 - MIT License
+- HTMX 2.0.4 - Zero-Clause BSD; license text in
+  server/internal/web/static/HTMX-LICENSE.txt
+- HLS.js 1.7.4 - Apache License 2.0; license text in
+  server/internal/web/static/HLS-LICENSE.txt
+
+Brand assets
+------------
+The LiveDock mark is project geometry rendered by
+scripts/branding/generate-assets.py. The wordmark was rendered with Inter, which
+is licensed under the SIL Open Font License 1.1; the font file is not
+redistributed. Original and optimized assets are under assets/branding/, and
+their SHA-256 hashes are recorded in assets/branding/README.md. The previous
+CamDeck brand files remain available in Git history.
+
+Pending before public release
+-----------------------------
+- Confirm the legal copyright holder line for the NOTICE and source headers.
+- Maintain the dependency license review as dependencies change after
+  Phase 05. A full legal audit has not been performed.
+- Review the LiveDock name, domain and final application ID for trademark and
+  package-name conflicts.
+- Confirm that the project owner approved the LiveDock identity as the final
+  brand system.
+
+The LiveDock project does not claim that a full legal license audit has been
+performed.

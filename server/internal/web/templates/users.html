@@ -1,0 +1,42 @@
+{{define "content"}}
+<div class="page-head">
+  <div>
+    <h1>Usuários</h1>
+    <p class="muted">Visualizadores recebem apenas as câmeras autorizadas. Administradores gerenciam o Server e o Gateway.</p>
+  </div>
+  <a class="button primary" href="/users/new">Adicionar usuário</a>
+</div>
+
+{{if .Data.Users}}
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Usuário</th><th>Papel</th><th>Estado</th><th>Câmeras autorizadas</th><th>Criado em</th><th class="actions">Ações</th></tr></thead>
+  <tbody>
+  {{range .Data.Users}}
+    <tr>
+      <td><strong>{{.Username}}</strong></td>
+      <td><span class="badge {{if eq .Role "admin"}}ok{{else}}neutral{{end}}">{{.Role}}</span></td>
+      <td><span class="badge {{if .Disabled}}off{{else}}ok{{end}}">{{if .Disabled}}desativado{{else}}ativo{{end}}</span></td>
+      <td>{{if eq .Role "admin"}}todas{{else}}{{.PermissionCount}}{{end}}</td>
+      <td>{{.CreatedAt}}</td>
+      <td class="actions">
+        <div class="row-actions">
+          <a class="button small" href="/users/{{.ID}}/edit">Editar</a>
+          {{if ne .ID $.User.ID}}
+          <form method="post" action="/users/{{.ID}}/toggle">
+            <input type="hidden" name="csrf_token" value="{{$.CSRF}}">
+            <button class="button small" type="submit">{{if .Disabled}}Ativar{{else}}Desativar{{end}}</button>
+          </form>
+          <a class="button small danger" href="/users/{{.ID}}/delete">Excluir</a>
+          {{end}}
+        </div>
+      </td>
+    </tr>
+  {{end}}
+  </tbody>
+</table>
+</div>
+{{else}}
+<div class="empty"><p>Nenhum usuário cadastrado.</p></div>
+{{end}}
+{{end}}

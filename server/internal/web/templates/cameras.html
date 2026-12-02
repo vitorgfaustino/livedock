@@ -1,0 +1,168 @@
+{{define "content"}}
+<div class="page-head cameras-head">
+  <div>
+    <h1>Câmeras</h1>
+    <p class="muted">MAIN e SUB compartilham as mesmas permissões. O Gateway entrega somente credenciais próprias; as credenciais upstream nunca chegam aos clientes.</p>
+  </div>
+  <div class="camera-view-actions">
+    {{if .Data.Cameras}}
+    <div class="view-toggle" role="group" aria-label="Formato da listagem">
+      <button type="button" class="button small" id="view-list" aria-pressed="true">Lista</button>
+      <button type="button" class="button small" id="view-grid" aria-pressed="false">Grade</button>
+    </div>
+    <a class="button primary" href="/cameras/new">Adicionar câmera</a>
+    {{end}}
+  </div>
+</div>
+
+{{with .Data.Gateway}}
+{{template "gateway_status" .}}
+{{end}}
+
+{{if .Data.Cameras}}
+<section id="camera-list-view" class="camera-list-view" aria-label="Lista de câmeras">
+  <div class="camera-list-toolbar">
+    <p class="muted">Visão compacta. Alterne para <strong>Grade</strong> para cartões sem imagens ou miniaturas.</p>
+  </div>
+  <div class="table-wrap">
+  <table class="cameras-table">
+    <thead><tr><th>Câmera</th><th>Streams</th><th>Estado</th><th class="actions">Ações</th></tr></thead>
+    <tbody>
+    {{range .Data.Cameras}}
+      <tr>
+        <td>
+          <div class="camera-name-cell">
+            <svg class="camera-row-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <rect x="2.5" y="6" width="19" height="14" rx="3"></rect>
+              <path d="M8 6l2-3h4l2 3"></path>
+              <circle cx="12" cy="13" r="4"></circle>
+            </svg>
+            <span class="camera-name-text">
+              <strong>{{.Name}}</strong>
+              <span class="camera-secondary">{{.StreamLabel}}</span>
+            </span>
+          </div>
+        </td>
+        <td>
+          <div class="stream-pills">
+            {{if .MainConfigured}}
+            <span class="stream-pill {{if .MainAvailable}}available{{else}}configured{{end}}" title="MAIN cadastrado{{if .MainAvailable}} e disponível no MediaMTX{{else}}; disponibilidade não confirmada{{end}}" aria-label="MAIN {{if .MainAvailable}}disponível{{else}}cadastrado{{end}}">
+              <span class="stream-dot" aria-hidden="true"></span>MAIN
+            </span>
+            {{else}}<span class="stream-pill missing" aria-label="MAIN não cadastrado">MAIN —</span>{{end}}
+            {{if .SubConfigured}}
+            <span class="stream-pill {{if .SubAvailable}}available{{else}}configured{{end}}" title="SUB cadastrado{{if .SubAvailable}} e disponível no MediaMTX{{else}}; disponibilidade não confirmada{{end}}" aria-label="SUB {{if .SubAvailable}}disponível{{else}}cadastrado{{end}}">
+              <span class="stream-dot" aria-hidden="true"></span>SUB
+            </span>
+            {{else}}<span class="stream-pill missing" aria-label="SUB não cadastrado">SUB —</span>{{end}}
+          </div>
+        </td>
+        <td><span class="badge {{if .Enabled}}ok{{else}}off{{end}}">{{if .Enabled}}ativa{{else}}desativada{{end}}</span></td>
+        <td class="actions">
+          <div class="camera-row-actions">
+          <button type="button" class="icon-button endpoint-button"
+                  data-camera-name="{{.Name}}"
+                  data-main-endpoint="{{.MainEndpoint}}"
+                  data-sub-endpoint="{{.SubEndpoint}}"
+                  aria-label="Ver endpoints RTSP de {{.Name}}" title="Ver endpoints RTSP">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path d="M10 13a5 5 0 0 0 7.1 0l2-2a5 5 0 0 0-7.1-7.1l-1.1 1.1"></path>
+              <path d="M14 11a5 5 0 0 0-7.1 0l-2 2A5 5 0 0 0 12 20.1l1.1-1.1"></path>
+            </svg>
+          </button>
+          <a class="button small" href="/cameras/{{.ID}}/edit">Editar</a>
+          <button type="button" class="icon-button" popovertarget="actions-{{.ID}}-list" aria-label="Mais ações para {{.Name}}" title="Mais ações">⋯</button>
+          <div id="actions-{{.ID}}-list" popover class="action-menu-popover" role="menu" aria-label="Ações para {{.Name}}">
+            <form method="post" action="/cameras/{{.ID}}/toggle">
+              <input type="hidden" name="csrf_token" value="{{$.CSRF}}">
+              <button class="menu-item" type="submit" role="menuitem">{{if .Enabled}}Desativar{{else}}Ativar{{end}}</button>
+            </form>
+            <a class="menu-item danger" role="menuitem" href="/cameras/{{.ID}}/delete">Excluir</a>
+          </div>
+          </div>
+        </td>
+      </tr>
+    {{end}}
+    </tbody>
+  </table>
+  </div>
+</section>
+
+<section id="camera-grid-view" class="camera-grid-view" aria-label="Grade de câmeras" hidden>
+  <p class="muted camera-grid-note">Cartões compactos, sem imagens ou miniaturas. O Privacy Mode permanece ativo.</p>
+  <div class="camera-grid" id="camera-grid" data-user-id="{{.User.ID}}">
+    {{range .Data.Cameras}}
+    <article class="camera-card" data-camera-id="{{.ID}}">
+      <div class="camera-card-body">
+        <div class="camera-card-heading">
+          <h2 class="camera-card-name">{{.Name}}</h2>
+          <span class="badge {{if .Enabled}}ok{{else}}off{{end}}">{{if .Enabled}}ativa{{else}}desativada{{end}}</span>
+        </div>
+        <p class="camera-card-meta">{{.StreamLabel}}</p>
+        <div class="stream-pills">
+          {{if .MainConfigured}}
+          <span class="stream-pill {{if .MainAvailable}}available{{else}}configured{{end}}" title="MAIN cadastrado{{if .MainAvailable}} e disponível no MediaMTX{{else}}; disponibilidade não confirmada{{end}}">
+            <span class="stream-dot" aria-hidden="true"></span>MAIN
+          </span>
+          {{else}}<span class="stream-pill missing">MAIN —</span>{{end}}
+          {{if .SubConfigured}}
+          <span class="stream-pill {{if .SubAvailable}}available{{else}}configured{{end}}" title="SUB cadastrado{{if .SubAvailable}} e disponível no MediaMTX{{else}}; disponibilidade não confirmada{{end}}">
+            <span class="stream-dot" aria-hidden="true"></span>SUB
+          </span>
+          {{else}}<span class="stream-pill missing">SUB —</span>{{end}}
+        </div>
+        {{if .HasCredentials}}<div class="camera-card-status"><span class="badge neutral">credencial upstream</span></div>{{end}}
+        <div class="camera-card-actions">
+          <button type="button" class="icon-button endpoint-button"
+                  data-camera-name="{{.Name}}"
+                  data-main-endpoint="{{.MainEndpoint}}"
+                  data-sub-endpoint="{{.SubEndpoint}}"
+                  aria-label="Ver endpoints RTSP de {{.Name}}" title="Ver endpoints RTSP">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path d="M10 13a5 5 0 0 0 7.1 0l2-2a5 5 0 0 0-7.1-7.1l-1.1 1.1"></path>
+              <path d="M14 11a5 5 0 0 0-7.1 0l-2 2A5 5 0 0 0 12 20.1l1.1-1.1"></path>
+            </svg>
+          </button>
+          <a class="button small" href="/cameras/{{.ID}}/edit">Editar</a>
+          <button type="button" class="icon-button" popovertarget="actions-{{.ID}}-grid" aria-label="Mais ações para {{.Name}}" title="Mais ações">⋯</button>
+          <div id="actions-{{.ID}}-grid" popover class="action-menu-popover" role="menu" aria-label="Ações para {{.Name}}">
+            <form method="post" action="/cameras/{{.ID}}/toggle">
+              <input type="hidden" name="csrf_token" value="{{$.CSRF}}">
+              <button class="menu-item" type="submit" role="menuitem">{{if .Enabled}}Desativar{{else}}Ativar{{end}}</button>
+            </form>
+            <a class="menu-item danger" role="menuitem" href="/cameras/{{.ID}}/delete">Excluir</a>
+          </div>
+        </div>
+      </div>
+    </article>
+    {{end}}
+  </div>
+</section>
+
+<dialog id="endpoints-dialog" class="endpoints-dialog" aria-labelledby="endpoints-heading">
+  <div class="dialog-head">
+    <div>
+      <h2 id="endpoints-heading">Endpoints RTSP</h2>
+      <p class="muted" data-endpoint-title></p>
+    </div>
+    <button type="button" class="icon-button" data-close-dialog aria-label="Fechar endpoints" title="Fechar">×</button>
+  </div>
+  <p class="hint">Somente caminhos do Gateway. Nenhuma senha ou credencial upstream é exibida.</p>
+  <div class="endpoint-row" data-endpoint-row="main" hidden>
+    <div><strong>MAIN</strong><code></code></div>
+    <button type="button" class="button small" data-copy-endpoint>Copiar</button>
+  </div>
+  <div class="endpoint-row" data-endpoint-row="sub" hidden>
+    <div><strong>SUB</strong><code></code></div>
+    <button type="button" class="button small" data-copy-endpoint>Copiar</button>
+  </div>
+  <p class="endpoint-status" data-endpoint-status role="status" aria-live="polite"></p>
+</dialog>
+{{else}}
+<div class="empty">
+  <h2>Nenhuma câmera cadastrada</h2>
+  <p>Cadastre a primeira origem RTSP para gerar caminhos MAIN/SUB no Gateway.</p>
+  <a class="button primary" href="/cameras/new">Adicionar câmera</a>
+</div>
+{{end}}
+{{end}}

@@ -1,0 +1,24 @@
+# Phase 00 source snapshot: hashes computed after migration from the untouched
+# original directory. Paths are relative to $HOME/livedock-legacy.
+# Format: <sha256>  <path>
+53129b9ab542d808b812f47fa4d62fe23e0f8c757242c285b2b91d4a238d0c54  app/homepanel/src/main/AndroidManifest.xml
+295e28e74aac96c62aae865769863275e58038b08333c70cb7a7cb210f93b9fb  app/homepanel/src/main/java/net/homepanellite/app/CredentialStore.kt
+6d45df1f538a35bfae5fb0c7913df550562d307ae8e0e139dab6e5f96db81b56  app/homepanel/src/main/java/net/homepanellite/app/MainActivity.kt
+9c1c0a0ee1213fdef858d6a4f11961975f672a3c9cdadb5572364e34853cffe8  app/homepanel/src/main/java/net/homepanellite/app/MultiActivity.kt
+ed928022b3c2fdff1eb26783b7092eef6749e4455aeab098fca8716d9772e921  app/homepanel/src/main/res/drawable/ic_launcher.xml
+7dad98eb2125bcd4e45f08d51fb4a9410847ccf2c237233051b4e165be522d4d  app/homepanel/src/main/res/layout/activity_main.xml
+a2070b45ac780799ff16d6fcc8a90e8529180a17df430ffe925fa4f940f86dc6  app/homepanel/src/main/res/layout/activity_multi.xml
+314886190436fea2b2047bea526eb105e1a0b12da2bad832af4819525b108199  app/homepanel/src/main/res/values/colors.xml
+4e0858a8b4e85da5613fa7027db4c2db795be7dea2a7bff02bfcde71e33cba63  app/homepanel/src/main/res/values/strings.xml
+6f4644316e64142ba837fb84cd5157a01b53de54f49ee72ec5d086940ee9f170  app/homepanel/src/main/res/values/themes.xml
+48f7c9d13c50fa379dce0a2b7c028bcffe60d428eada35b12cfb8af28b31c962  app/build.gradle.kts
+918599a2f912e02713f96f710ed9bfcea7f0a83fb39962508b284e63f1f3a75e  app/settings.gradle.kts
+5ff4359bb22b9436ec644207f9240f4e47b9a733fe03ba402c77944a05283574  app/gradle.properties
+712d9bc912d4b0d42b0faf8c6afeed13ae31ced75ca28463b1dfc4ced1a4bc9a  app/gradle/wrapper/gradle-wrapper.properties
+cb0da6751c2b753a16ac168bb354870ebb1e162e9083f116729cec9c781156b8  app/gradle/wrapper/gradle-wrapper.jar
+fc977a94723af68aaffa4e5d60496fb4aeed1884b6b19e5e2f2fd7612673313d  app/gradlew
+bdecf875b6868cbcbd36a1f85eedf0832f358ff28092c5797ed645f7edce77d9  app/gradlew.bat
+3f1d92c3669529e6ca7df0b0adb1626fc70e403897bada9e64d5c3b6c7ebab19  app/homepanel/build.gradle.kts
+73484560ea653383425ed7790eafa5cb074f89007e45d5c3c824915b4ce53f24  app/homepanel/proguard-rules.pro
+8feabf110fa6c67c28fd242e5d9d423eb24c8f0c155cf99983c97797cb0e7e71  reports/phase03/artifacts/homepanel-lite-0.1.0-alpha.2-release-test.apk
+ca04915b80f6ea89e403547b9450511c6bd95c7b9b6b66022b4b74ffe0e8bb55  reports/phase03/artifacts/homepanel-lite-0.1.0-alpha.2-debug.apk
