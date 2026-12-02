@@ -447,13 +447,15 @@ Falhas comuns:
 - HLS 502: confirme a origem RTSP, a autenticação do caminho e
   `/var/log/mediamtx/mediamtx.log`.
 
-## 12. Limitações da Alpha
+## 12. Limitações da Beta
 
 - RTSP permanece em texto claro.
-- O APK oficial `0.1.0-alpha.1` foi assinado com a chave oficial e preservado;
-  o candidato `0.1.0-alpha.2` é não assinado.
+- O APK oficial `0.1.0-beta.1` está assinado e publicado. Artefatos Alpha
+  preservados mantêm suas assinaturas históricas.
 - A identidade Android definitiva existe; a chave pública e o pin Ed25519 do
   Server estão registrados, e a chave privada permanece offline e criptografada.
+- Instalação física, checagens de saúde dos serviços e aceitação física do
+  Android são validadas na primeira instalação em produção.
 - Safari/HLS nativo, 12 streams simultâneos e capacidade de produção não foram
   homologados nesta fase.
 - O Compose exige Linux; Docker Desktop não é equivalente.

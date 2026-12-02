@@ -37,18 +37,18 @@
         "distribution-livedock.webp",
         "livedock-ecosystem.webp"
       ],
-      "replacement": "    <td colspan=\"2\"><em>Illustration omitted from this distribution pending rights confirmation.</em></td>",
+      "replacement": "    <td colspan=\"2\"><em>Ilustra\u00e7\u00e3o omitida nesta distribui\u00e7\u00e3o at\u00e9 a confirma\u00e7\u00e3o dos direitos de uso.</em></td>",
       "remove_markdown_images": true
     },
     {
-      "path": "README.pt-BR.md",
+      "path": "README.en.md",
       "images": [
         "livedock-readme-banner.webp",
         "distribution-conventional.webp",
         "distribution-livedock.webp",
         "livedock-ecosystem.webp"
       ],
-      "replacement": "    <td colspan=\"2\"><em>Ilustra\u00e7\u00e3o omitida nesta distribui\u00e7\u00e3o at\u00e9 a confirma\u00e7\u00e3o dos direitos de uso.</em></td>",
+      "replacement": "    <td colspan=\"2\"><em>Illustration omitted from this distribution pending rights confirmation.</em></td>",
       "remove_markdown_images": true
     }
   ],
@@ -74,7 +74,6 @@
     "LICENSE",
     "NOTICE",
     "README.md",
-    "README.pt-BR.md",
     "ROADMAP.md",
     "SECURITY.md",
     "android/app/build.gradle.kts",

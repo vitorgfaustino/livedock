@@ -1,7 +1,9 @@
 # LiveDock distribution architecture
 
-**Status:** implemented and integrated in `develop`. Publication, remote
-`main`, official tags and Release Manager changes remain disabled.
+**Status:** implemented, integrated and active for the first Beta. The public
+`main`, the annotated `v0.1.0-beta.1` tag and the prerelease exist; branch
+synchronization goes exclusively through the Release Manager. Release Manager
+changes remain out of scope.
 
 This document defines the single-repository distribution boundary approved for
 LiveDock. The private development history stays in `develop`. The public
@@ -466,17 +468,21 @@ Confirm:
 
 - The private and distribution histories share the Gitea object store. The
   boundary is by refs and filtered publication, not by physical storage.
-- The GitHub repository and release environments are not active.
-- Gitea protection settings were not changed.
-- The Release Manager was not accessed or tested.
+- The Release Manager publishes branches only; tags and release assets are
+  created through the GitHub API after the branch sync.
+- Gitea protection settings were reviewed for the first `main` creation and
+  restored to the recorded configuration.
 - The current Gitea branch rules protect workflow files on every branch. A
   branch that changes `.gitea/workflows/**` or `.github/workflows/**` needs a
   maintainer-approved integration path; this review does not alter protections.
 - Provider rights for the five generated assets remain unconfirmed.
-- The six historical Gitleaks detections and the suspicious API example still
-  require individual human classification.
-- Android release signing and final homologation are not part of this activity.
-- BETA.1 is not approved and no official ref was created.
+- The six historical Gitleaks detections were classified as documentation
+  placeholders; no rotation was required.
+- Physical installation, service health checks and physical Android acceptance
+  are recorded as homologation caveats and validated with the first production
+  installation.
+- BETA.1 `0.1.0-beta.1` is published; the annotated tag remains at the release
+  commit while `main` may receive later documentation commits.
 
 ## 12. Validation executed
 

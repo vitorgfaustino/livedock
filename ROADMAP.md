@@ -82,18 +82,19 @@ Candidate work, not mandatory conditions for BETA.1 or BETA.2:
 
 ### Known limitations
 
-- No production release or independent security audit.
+- The official Beta `0.1.0-beta.1` is published on GitHub. There is no stable
+  release and no independent security audit.
 - Alpha artifacts are preserved. BETA.1 is built from the independent
   distribution commit and only the maintainer signs it offline; unsigned build
   output is never distributed.
 - Layouts of 9 and 12 positions show the visual capacity but paginate at most
   6 active players; simultaneous 9/12 decoding is not claimed.
-- The GitHub repository link shown in the APP **Sobre** dialog is the authorized
-  planned target `https://github.com/vitorgfaustino/livedock`; it must be
-  operational before the public publication.
+- The production installation, service health checks and physical Android
+  acceptance are validated with the first installation, not before it. The
+  homologation record lists them as caveats.
 - The official Server Ed25519 key pair exists and the public key/pin are
-  registered; the private key is offline and encrypted. No official signed
-  Server release has been published; unsigned official input fails closed.
+  registered; the private key is offline and encrypted. The first official
+  signed Server release is published.
 - RTSP is cleartext and must run on a trusted LAN or VPN.
 - The Docker image does not include `livedock-admin`; Compose recovery uses the
   static host binary against the bind-mounted database.
@@ -101,7 +102,8 @@ Candidate work, not mandatory conditions for BETA.1 or BETA.2:
   by the Compose profile.
 - Android devices that enforce developer verification may require the advanced
   installation flow. LiveDock does not bypass device policy.
-- GitHub Releases and GHCR workflows are prepared but disabled.
+- GitHub Releases is active for the official Beta. GHCR publication remains
+  disabled.
 
 ### Stability criteria
 

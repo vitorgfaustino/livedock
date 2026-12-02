@@ -9,8 +9,9 @@ does not establish support on physical hardware, other distributions or LXC.
 An LXC guest must support the existing systemd hardening and service isolation;
 an Ubuntu 26.10 AMD64 LXC sample is recorded in the Alpha.3F homologation, and
 other LXC configurations remain unvalidated. See
-[requirements](../REQUIREMENTS.md) for the tested combinations. BETA.1 has not
-been published.
+[requirements](../REQUIREMENTS.md) for the tested combinations. Version
+`0.1.0-beta.1` is published on GitHub and this guide describes the installation
+from the public artifacts.
 
 ## Requirements
 
@@ -96,6 +97,29 @@ the printed digest through the independent channel. The helper prepares a
 directory and does not sign or publish it.
 
 ## Check, verify and install
+
+### Install from the public release
+
+With the bootstrap provisioned and verified, the official Beta installs from the
+public release:
+
+```bash
+sudo /usr/local/lib/livedock-bootstrap/livedock-install --check
+sudo /usr/local/lib/livedock-bootstrap/livedock-install --release 0.1.0-beta.1
+```
+
+The installer selects the exact tag, downloads the signed set and checks the
+Ed25519 signature, key ID, pin, revocations, hashes, inventory and architecture
+before writing anything. Bootstrap integrity references and the initial-trust
+limitation are in [Trust and verification](BOOTSTRAP-TRUST.en.md).
+
+Optionally, `--dry-run` shows the plan without installing:
+
+```bash
+sudo /usr/local/lib/livedock-bootstrap/livedock-install --release 0.1.0-beta.1 --dry-run
+```
+
+### Install from an offline set
 
 ```bash
 sudo /usr/local/lib/livedock-bootstrap/livedock-install --check

@@ -11,13 +11,15 @@
 > APK, did not bypass Privacy Mode or `FLAG_SECURE`, and changed no Android
 > source, identity or VersionCode.
 
-**Alpha closed — BETA.1 scope frozen (41B).** The product is in BETA.1
-preparation. No new feature, benchmark or optional homologation is part of the
-release. The source tree now builds `0.1.0-beta.1` / VersionCode 4. VersionCode
-history was verified before the bump: the only official artifact in the
+**Alpha closed — BETA.1 published.** The product is in its first official Beta.
+No new feature, benchmark or optional homologation is part of the release. The
+source tree builds `0.1.0-beta.1` / VersionCode 4. VersionCode history was
+verified before the bump: the only previous official artifact in the
 `app.livedock.android` identity is `0.1.0-alpha.1` (versionCode 1); the preserved
-unsigned candidates used versionCode 2 and 3. This document preserves the
-Android technical history; the frozen scope and the BETA.2+ backlog are in
+unsigned candidates used versionCode 2 and 3. The signed BETA.1 APK is published
+on GitHub; physical acceptance on a device is recorded as a caveat and validated
+with the first production installation. This document preserves the Android
+technical history; the frozen scope and the BETA.2+ backlog are in
 [ROADMAP.md](../../ROADMAP.md).
 
 **Distribution boundary 39D:** Local pipeline work only. At that review the

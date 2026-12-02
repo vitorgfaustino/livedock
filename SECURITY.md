@@ -94,19 +94,20 @@ security, network isolation or backups.
   are sensitive and trust root, not an Ed25519 release signature. A checkpoint
   that cannot be proven to retain current access policy stays offline.
 
-- **No production release or independent audit.** The project is Alpha. The
-  Android app, Server, Web and Gateway have automated tests and manual
-  homologation records, but no independent security audit.
-- **Android signing.** The official `0.1.0-alpha.1` APK is signed and preserved.
-  The `0.1.0-alpha.2` candidate is unsigned. The debug package is signed with
-  the Android debug key, labelled `LiveDock Dev`, and is not a distribution
-  artifact.
+- **No stable release or independent audit.** The first official Beta,
+  `0.1.0-beta.1`, is published. The Android app, Server, Web and Gateway have
+  automated tests and manual homologation records, but no independent security
+  audit.
+- **Android signing.** The official `0.1.0-beta.1` APK is signed and published.
+  The preserved Alpha artifacts keep their historical signatures. There is no
+  unsigned distribution artifact. The debug package is signed with the Android
+  debug key, labelled `LiveDock Dev`, and is not a distribution artifact.
 - **Android developer verification.** The project does not register a Google
   developer account, pay Google fees, use Google Play or register the package.
   Distribution is by direct signed APK. On devices that enforce verification,
   installation may require the Android advanced flow. This is a device/OS
   limitation, not a project release blocker; LiveDock does not bypass device
-  policy. An independent audit remains the gate before public distribution.
+  policy. An independent audit remains the gate before a stable release.
 - **RTSP is cleartext.** Basic credentials can be observed on the network.
   Digest does not encrypt media. Use a trusted LAN or VPN. The current player
   blocks RTSPS before opening a connection.

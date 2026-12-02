@@ -27,8 +27,9 @@ pessoais. Use placeholders ou um caso sintético mínimo.
 
 ## Versões suportadas
 
-Ainda não há release de produção. O desenvolvimento ativo está em `develop`;
-commits antigos, forks e artefatos não publicados não são suportados.
+A primeira Beta oficial, `0.1.0-beta.1`, está publicada. Não há release estável.
+O desenvolvimento ativo está em `develop`; commits antigos, forks e artefatos
+não publicados não são suportados.
 
 ## Princípios
 
@@ -60,9 +61,11 @@ commits antigos, forks e artefatos não publicados não são suportados.
   assinatura Ed25519 da release. Se não for possível comprovar as autorizações
   atuais, a recuperação permanece offline.
 
-- Projeto Alpha, sem release de produção ou auditoria independente.
-- APK `0.1.0-alpha.1` assinado e preservado; candidato `0.1.0-alpha.2` não
-  assinado. O pacote debug `LiveDock Dev` não é distribuível.
+- Beta oficial `0.1.0-beta.1` publicada; não há release estável nem auditoria
+  independente.
+- APK `0.1.0-beta.1` assinado e publicado. Artefatos Alpha preservados mantêm
+  suas assinaturas históricas. Não existe artefato de distribuição sem
+  assinatura. O pacote debug `LiveDock Dev` não é distribuível.
 - A verificação de desenvolvedor Android pode exigir o fluxo avançado em alguns
   dispositivos. O projeto não contorna políticas do dispositivo.
 - RTSP é texto claro; use LAN confiável ou VPN. RTSPS não é suportado pelo
@@ -98,5 +101,5 @@ e backup testado. Revise também logs de CI, assets de release e anexos de issue
 
 Gravação, detecção de objetos, reconhecimento facial, relay em nuvem,
 transcodificação e bypass de políticas Android/Google estão fora do escopo da
-Alpha atual. Autenticação, autorização, isolamento de credenciais, SSRF,
+Beta atual. Autenticação, autorização, isolamento de credenciais, SSRF,
 sessões, verificação de releases e recuperação administrativa estão no escopo.

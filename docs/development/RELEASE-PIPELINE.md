@@ -237,15 +237,16 @@ collide with the official `v<version>` tag.
 
 - Native Server + Android candidate profile implemented and validated.
 - Full Docker profile implemented but not available on every runner.
-- BETA.1 candidate identity is `0.1.0-beta.1` with Android VersionCode 4. The
-  APK is unsigned until the maintainer signs it offline.
-- Official Server public key and pin registered; first signed Server release
-  pending.
-- GitHub Release and GHCR publication workflows prepared but disabled.
-- Distribution export, boundary gate and candidate-ref policy implemented and
-  integrated in `develop`.
-- `main`, official tags and BETA.1 publication remain uncreated.
-- No release, tag or image has been published.
+- BETA.1 `0.1.0-beta.1` (Android VersionCode 4) was signed by the maintainer,
+  homologated with recorded caveats and published as a GitHub prerelease.
+- The first signed Server release and manifest are published.
+- GitHub Release is active; the publication workflow remains optional and was
+  not used for the first release. GHCR publication is disabled.
+- Distribution export, boundary gate and candidate-ref policy are implemented
+  and integrated in `develop`.
+- `main` and the annotated tag `v0.1.0-beta.1` exist in the public repository;
+  `main` is synchronized only through the Release Manager.
+- No GHCR image has been published.
 
 ## 14. Related documents
 

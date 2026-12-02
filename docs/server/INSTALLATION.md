@@ -318,15 +318,17 @@ path. See [Administrator recovery](../administration/ADMIN-RECOVERY.md).
 Do not disable TLS verification, cookies or origin checks to work around a
 configuration error.
 
-## 11. Alpha limitations
+## 11. Beta limitations
 
-- No production release, official signed Server release or independent
-  security audit.
-- The Android `0.1.0-alpha.2` candidate is unsigned.
+- The official Beta `0.1.0-beta.1` is published, with a signed APK and a signed
+  Server manifest. There is no stable release and no independent security
+  audit.
+- Physical installation, service health checks and physical Android acceptance
+  are validated with the first production installation.
 - RTSP is cleartext and must stay on a trusted LAN/VPN.
 - H.265, Safari/WebRTC, 12 simultaneous streams, NAT and long soaks are not
   fully homologated.
-- Docker/GHCR publication is prepared but disabled.
+- GHCR publication remains disabled.
 - The Compose profile is Linux-only.
 - Site-specific hostnames, addresses and backup paths belong in a private
   operations vault, not in this repository.

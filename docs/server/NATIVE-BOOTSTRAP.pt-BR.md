@@ -9,8 +9,9 @@ homologa hardware físico, outras distribuições ou LXC. Um LXC precisa suporta
 o hardening e o isolamento das units existentes; uma amostra Ubuntu 26.10
 AMD64 em LXC está registrada na homologação Alpha.3F, e outras configurações
 de LXC continuam não validadas. Consulte os
-[requisitos](../REQUIREMENTS.pt-BR.md) para as combinações testadas. A BETA.1
-ainda aguarda publicação.
+[requisitos](../REQUIREMENTS.pt-BR.md) para as combinações testadas. A versão
+`0.1.0-beta.1` está publicada no GitHub e este guia descreve a instalação a
+partir dos artefatos públicos.
 
 ## Requisitos
 
@@ -99,6 +100,30 @@ autentique o digest impresso pelo canal independente. O script de preparo
 gera apenas o diretório, sem assinar ou publicar.
 
 ## Checar, verificar e instalar
+
+### Instalação a partir da release pública
+
+Com o bootstrap provisionado e verificado, a instalação da Beta oficial usa a
+release pública:
+
+```bash
+sudo /usr/local/lib/livedock-bootstrap/livedock-install --check
+sudo /usr/local/lib/livedock-bootstrap/livedock-install --release 0.1.0-beta.1
+```
+
+O instalador seleciona a tag exata, baixa o conjunto assinado e confere
+assinatura Ed25519, Key ID, pin, revogações, hashes, inventário e arquitetura
+antes de gravar qualquer arquivo. As referências de integridade do bootstrap e a
+limitação de confiança inicial estão em
+[Confiança e verificação](BOOTSTRAP-TRUST.md).
+
+Opcionalmente, `--dry-run` mostra o plano sem instalar:
+
+```bash
+sudo /usr/local/lib/livedock-bootstrap/livedock-install --release 0.1.0-beta.1 --dry-run
+```
+
+### Instalação a partir de um conjunto offline
 
 ```bash
 sudo /usr/local/lib/livedock-bootstrap/livedock-install --check

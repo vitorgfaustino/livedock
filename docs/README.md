@@ -1,43 +1,53 @@
-# LiveDock documentation
+# Documentação do LiveDock
 
-English is the primary language for public technical documentation. The
-Portuguese README and the fundamental security, installation and administrator
-recovery documents are maintained alongside the English versions.
+O português brasileiro é o idioma principal da documentação pública. O inglês é
+mantido como alternativa para os guias principais. Documentos históricos de fase
+e relatórios de auditoria permanecem no idioma original, como evidência
+congelada.
 
-## Start here
+> **English:** Brazilian Portuguese is the primary language for public
+> documentation. English remains available as an alternative for the main
+> guides. Historical phase records and audit reports stay in their original
+> language as frozen evidence.
 
-- [Project README](../README.md) / [README em português](../README.pt-BR.md)
-- [System requirements, compatibility and sizing](REQUIREMENTS.md) /
-  [Requisitos, compatibilidade e dimensionamento](REQUIREMENTS.pt-BR.md)
+## Comece por aqui
+
+- [README do projeto](../README.md) / [README in English](../README.en.md)
+- [Requisitos, compatibilidade e dimensionamento](REQUIREMENTS.pt-BR.md) /
+  [System requirements](REQUIREMENTS.md)
 - [Roadmap](../ROADMAP.md)
-- [Contributing](../CONTRIBUTING.md)
-- [Security policy](../SECURITY.md) / [Segurança em português](../SECURITY.pt-BR.md)
-- [Mandatory rules for contributors and AI agents](../AGENTS.md)
+- [Como contribuir](../CONTRIBUTING.md)
+- [Política de segurança](../SECURITY.pt-BR.md) / [Security policy](../SECURITY.md)
+- [Regras obrigatórias para contribuidores e agentes de IA](../AGENTS.md)
 
-## Install and operate
+## Instalar e operar
 
-- [Server installation, update and rollback](server/INSTALLATION.md) /
-  [Instalação em português](server/INSTALLATION.pt-BR.md)
-- [Administrator recovery](administration/ADMIN-RECOVERY.md) /
-  [Recuperação em português](administration/ADMIN-RECOVERY.pt-BR.md)
-- [HTTPS and reverse proxy](web/REVERSE-PROXY.md)
-- [Web usage](web/USAGE.md)
-- [Web security](web/SECURITY.md)
-- [Server architecture](server/ARCHITECTURE.md)
-- [Server API](server/API.md)
-- [Server security](server/SECURITY.md)
-- [MediaMTX gateway installation](gateway/INSTALLATION.md)
-- [MediaMTX gateway configuration](gateway/CONFIGURATION.md)
-- [MediaMTX gateway security](gateway/SECURITY.md)
+- [Instalação, atualização e rollback do Server](server/INSTALLATION.pt-BR.md) /
+  [Server installation](server/INSTALLATION.md)
+- [Instalação nativa e bootstrap](server/NATIVE-BOOTSTRAP.pt-BR.md) /
+  [Native installation](server/NATIVE-BOOTSTRAP.md)
+- [Confiança e verificação do bootstrap](server/BOOTSTRAP-TRUST.md) /
+  [Trust and verification](server/BOOTSTRAP-TRUST.en.md)
+- [Recuperação do administrador](administration/ADMIN-RECOVERY.pt-BR.md) /
+  [Administrator recovery](administration/ADMIN-RECOVERY.md)
+- [HTTPS e proxy reverso](web/REVERSE-PROXY.md)
+- [Uso da interface Web](web/USAGE.md)
+- [Segurança da Web](web/SECURITY.md)
+- [Arquitetura do Server](server/ARCHITECTURE.md)
+- [API do Server](server/API.md)
+- [Segurança do Server](server/SECURITY.md)
+- [Instalação do gateway MediaMTX](gateway/INSTALLATION.md)
+- [Configuração do gateway MediaMTX](gateway/CONFIGURATION.md)
+- [Segurança do gateway MediaMTX](gateway/SECURITY.md)
 
 ## Android
 
-- [Current Android status](android/CURRENT-STATUS.md)
-- [Usage](android/USAGE.md)
-- [Managed mode](android/MANAGED-MODE.md)
-- [Persistence and credentials](android/PERSISTENCE.md)
-- [Credentials and Keystore](android/CREDENTIALS.md)
-- [Playback recovery](android/PLAYBACK-RECOVERY.md)
+- [Estado atual do Android](android/CURRENT-STATUS.md)
+- [Uso](android/USAGE.md)
+- [Modo gerenciado](android/MANAGED-MODE.md)
+- [Persistência e credenciais](android/PERSISTENCE.md)
+- [Credenciais e Keystore](android/CREDENTIALS.md)
+- [Recuperação de reprodução](android/PLAYBACK-RECOVERY.md)
 - [Grid layouts and preferences](android/GRID-PREFERENCES.md)
 - [RTSP compatibility](android/RTSP-COMPATIBILITY.md)
 - [Testing](android/TESTING.md)

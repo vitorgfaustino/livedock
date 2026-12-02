@@ -1,9 +1,11 @@
 # GitHub publication
 
-Status: **workflows prepared, not activated**. No GitHub repository, release,
-tag, environment, image or secret is created by this document. GHCR is not
-used. The public `main` is an independent distribution history; it is not a
-branch of the private development history.
+Status: **active for the first Beta**. The GitHub repository
+`vitorgfaustino/livedock` is public and holds the independent distribution
+history, the annotated tag and the official prerelease. Releases are published
+manually through `publish-release.yml` or an equivalent controlled API step; the
+GitHub release workflow remains optional and the Release Manager is the only
+mechanism that synchronizes branches.
 
 GitHub is the public source and release distribution point for LiveDock. A
 maintainer may use a private staging area for homologation, but the public
@@ -155,19 +157,24 @@ images for that release. The native profile is the priority.
 
 ## 7. What is still missing
 
-- The GitHub repository `vitorgfaustino/livedock` exists as a private
-  distribution target with no branch, tag or release.
-- The public `main` and the GitHub CI/status-check policy are not created.
-- The distribution boundary gate and export policy are implemented and
-  integrated in `develop` but are not active in a public environment.
-- GitHub Actions and protected environments are not configured.
-- The official Server public key and pin are registered in the repository.
-- No release, tag or image has been created.
-- BETA.1 is `0.1.0-beta.1` with Android VersionCode 4. The APK remains unsigned
-  until the maintainer signs it offline; the preserved Alpha artifacts are
-  unchanged.
-- The workflows may need adaptation to the final GitHub organization and runner
-  labels.
+- GHCR publication remains disabled; the native profile does not require it.
+- GitHub Actions environments for the optional publication workflow are not
+  configured; the first release was published through a controlled API step
+  from the approved artifact set.
+- The protected publication workflow may need adaptation to the final runner
+  labels before it is used for a future release.
+- The two bootstrap archives were added to the release after the initial
+  publication and are authenticated by the out-of-band `SHA256SUMS` digest
+  described in `docs/server/BOOTSTRAP-TRUST.md`.
+
+Delivered since the previous revision:
+
+- the public repository, `main`, the annotated tag `v0.1.0-beta.1` and the
+  prerelease with 24 assets;
+- branch protection on `main` (no force push, no deletion) and a tag ruleset for
+  `refs/tags/v*`;
+- synchronization of `main` exclusively through the Release Manager.
+
 
 ## 8. Related documents
 

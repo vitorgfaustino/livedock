@@ -43,8 +43,8 @@ SHA-256 and HTTPS are not authenticity proofs. Use an independently obtained
 bootstrap and key, pin and revocation list. The native verifier checks the
 Ed25519 signature, minimum promotion and signed sizes and hashes, and
 unpacks the selected archive in protected staging. There is no unsigned
-install switch. The official public key exists; the first official signed
-Server release has not been published.
+install switch. The official public key exists and the first official signed
+Server release (`0.1.0-beta.1`) is published.
 
 ## Build requirements
 
