@@ -31,6 +31,19 @@ a distribuição de mídia é interrompida e depende de retomada administrativa.
 | Indisponível/desconhecido | Não há estado recente do watchdog. Não trate a supervisão como funcional. |
 | Estado inválido | Estado ausente, corrompido ou de outro host; o guard bloqueia o início do MediaMTX. |
 
+Uma revogação administrativa, a perda de acesso a uma câmera ou a desconexão
+definitiva de um dispositivo gerenciado pode gerar pendência crítica. Logout
+Web, expiração de sessão Web, limpeza de permissões temporárias de reprodução
+e renovação de credencial gerenciada geram pendências rotineiras. A paginação
+e a troca MAIN/SUB atuam nos players em uso.
+
+A Control API é verificada a cada cinco segundos. A reconciliação exige duas
+leituras limpas e aguarda pelo menos 15 segundos para remover a pendência. Uma
+pendência crítica pode aparecer com a Control API disponível nesse intervalo.
+Uma falha de controle mantém a idade da pendência. O watchdog usa a tolerância
+configurada, de 30 segundos por padrão, e exige retomada manual após contenção
+confirmada.
+
 ## Configuração
 
 | Variável | Padrão | Limites |

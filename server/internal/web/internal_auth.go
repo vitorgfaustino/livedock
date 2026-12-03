@@ -51,6 +51,10 @@ func (s *Server) handleMediaMTXAuth(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "unauthorized", http.StatusUnauthorized)
 		return
 	case "read":
+		if !s.mediaAllowed(r, req.Protocol) {
+			http.Error(w, "forbidden", http.StatusForbidden)
+			return
+		}
 		if strings.HasPrefix(req.User, playbackUserPrefix) {
 			s.authorizePlaybackRead(w, r, req)
 			return
@@ -108,7 +112,7 @@ func (s *Server) authorizeGatewayRead(w http.ResponseWriter, r *http.Request, re
 			return
 		}
 	}
-	if allowed, err := s.store.AdmitMediaRead(r.Context(), mediaCallbackID(req.ID), user, nil, camera, req.Path); err != nil || !allowed {
+	if allowed, err := s.store.AdmitProtocolRead(r.Context(), mediaCallbackID(req.ID), user, nil, camera, req.Path, mediaProtocolGroup(req.Protocol)); err != nil || !allowed {
 		http.Error(w, "unauthorized", http.StatusUnauthorized)
 		return
 	}

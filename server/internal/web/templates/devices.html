@@ -15,7 +15,7 @@
     <tr>
       <td><strong>{{.Name}}</strong><br><code>{{.ID}}</code>{{if .AppVersion}}<br><span class="muted">registro: {{.AppVersion}}</span>{{end}}</td>
       <td>{{.Username}}</td>
-      <td>{{.InstalledLabel}}{{if .ReportedLabel}}<br><span class="muted">informado {{.ReportedLabel}}</span>{{end}}</td>
+      <td><span{{if .InstalledVersionCode}} title="VersionCode {{.InstalledVersionCode}}"{{end}}>{{.InstalledLabel}}</span>{{if .ReportedLabel}}<br><span class="muted">informado {{.ReportedLabel}}</span>{{end}}</td>
       <td>{{.AndroidLabel}}</td>
       <td><span class="badge {{.UpdateBadge}}">{{.UpdateStatusLabel}}</span></td>
       <td>{{.LastSeenAt.Format "02/01/2006 15:04"}}</td>

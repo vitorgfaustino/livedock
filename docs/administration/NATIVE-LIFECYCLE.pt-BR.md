@@ -25,6 +25,25 @@ drop-ins. Preserva dados e configurações. A reinstalação exige os mesmos byt
 assinados. Instalações existentes precisam usar schema 9 e o layout esperado
 do watchdog. Outros schemas não migram automaticamente.
 
+### Primeira atualização BETA.1 → BETA.2
+
+Após aprovação, use o conjunto BETA.2 nativo assinado para a arquitetura do
+host. Confirme a versão BETA.1 em execução, faça e verifique um checkpoint e
+rode `livedock-update check` antes da janela de manutenção. Instale com
+`livedock-update install` e confirme `/healthz`, Gateway, watchdog e reprodução
+autorizada. Compare configurações, permissões, atualizações Android publicadas
+e revogações pendentes com o inventário anterior. Guarde o conjunto BETA.1
+assinado e seu checkpoint verificado. Em caso de falha, siga a reversão e os
+procedimentos de contenção desta página.
+
+No Android, confirme `app.livedock.android`, VersionCode 5 e o mesmo assinante
+da BETA.1 instalada (código 4). Envie e publique o APK aprovado pelo painel no
+canal configurado. O APP baixa o artefato autenticado e abre o instalador do
+Android para confirmação. Verifique sessão gerenciada, catálogo Standalone,
+Keystore e preferências. O Android recusa a substituição por um código menor.
+
+### Instalações existentes
+
 Antes de adotar uma instalação legada, identifique o Server em execução em
 `/healthz` e o executável efetivo do systemd, incluindo os drop-ins. Compare
 com o `--version` do executável instalado e o destino de `current`. Se houver

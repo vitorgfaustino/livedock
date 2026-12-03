@@ -9,7 +9,7 @@ import androidx.media3.exoplayer.rtsp.RtspMediaSource
 internal class RtspSession(
     private val endpoint: RtspEndpoint,
     private val credentials: RtspCredentials?
-) {
+) : PlaybackSource {
     private val policy = RtspSocketPolicy(endpoint)
     val blocked: Boolean get() = policy.blocked
 
@@ -17,18 +17,18 @@ internal class RtspSession(
         require(endpoint.scheme == "rtsp")
     }
 
-    fun mediaSource(tcp: Boolean): RtspMediaSource = RtspMediaSource.Factory()
+    override fun mediaSource(tcp: Boolean): RtspMediaSource = RtspMediaSource.Factory()
         .setSocketFactory(policy)
         .setForceUseRtpTcp(tcp)
         .createMediaSource(MediaItem.fromUri(Uri.parse(endpoint.playableUrl(credentials))))
 
     /** MAIN and SUB pointing at the same endpoint are one profile, not a fallback. */
-    fun sameSource(other: RtspSession): Boolean =
-        endpoint.url == other.endpoint.url &&
+    override fun sameSource(other: PlaybackSource): Boolean =
+        other is RtspSession && endpoint.url == other.endpoint.url &&
             credentials?.user == other.credentials?.user &&
             credentials?.password == other.credentials?.password
 
-    fun terminalFailure(cause: Throwable?): RtspTerminalFailure? =
+    override fun terminalFailure(cause: Throwable?): TerminalPlaybackFailure? =
         rtspTerminalFailure(
             cause = cause,
             hasCredentials = credentials != null,
@@ -36,11 +36,6 @@ internal class RtspSession(
             isRtspError = { it is RtspMediaSource.RtspPlaybackException }
         )
 }
-
-internal data class RtspTerminalFailure(
-    val failure: PlaybackFailure,
-    val message: String
-)
 
 internal enum class RtspAuthFailure { UNAUTHORIZED, FORBIDDEN, CHALLENGE }
 
@@ -67,15 +62,15 @@ internal fun rtspTerminalFailure(
     hasCredentials: Boolean,
     blocked: Boolean,
     isRtspError: (Throwable) -> Boolean
-): RtspTerminalFailure? {
+): TerminalPlaybackFailure? {
     if (blocked) {
-        return RtspTerminalFailure(
+        return TerminalPlaybackFailure(
             PlaybackFailure.AUTHORIZATION,
             "Destino ou resposta RTSP bloqueados pela política de segurança."
         )
     }
     return when (rtspAuthFailure(cause, isRtspError)) {
-        RtspAuthFailure.UNAUTHORIZED -> RtspTerminalFailure(
+        RtspAuthFailure.UNAUTHORIZED -> TerminalPlaybackFailure(
             PlaybackFailure.AUTHENTICATION,
             if (hasCredentials) {
                 "Credencial rejeitada ou expirada. Confira a credencial da origem."
@@ -83,11 +78,11 @@ internal fun rtspTerminalFailure(
                 "Informe as credenciais da origem."
             }
         )
-        RtspAuthFailure.FORBIDDEN -> RtspTerminalFailure(
+        RtspAuthFailure.FORBIDDEN -> TerminalPlaybackFailure(
             PlaybackFailure.AUTHORIZATION,
             "Acesso negado a este stream. Verifique a permissão da câmera."
         )
-        RtspAuthFailure.CHALLENGE -> RtspTerminalFailure(
+        RtspAuthFailure.CHALLENGE -> TerminalPlaybackFailure(
             PlaybackFailure.AUTHENTICATION,
             "Desafio de autenticação RTSP incompatível."
         )

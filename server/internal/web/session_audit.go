@@ -14,7 +14,10 @@ import (
 // revocation because the Flow Control API was unavailable. It deliberately
 // checks the current authorization, not the age of the original revocation, so
 // a session created after a permission was restored is never closed.
-func (s *Server) sessionAuthorized(ctx context.Context, _ string, session gateway.Session) (bool, error) {
+func (s *Server) sessionAuthorized(ctx context.Context, protocol string, session gateway.Session) (bool, error) {
+	if allowed, err := s.store.MediaProtocolAllowed(ctx, protocol); err != nil || !allowed {
+		return false, err
+	}
 	user := strings.TrimSpace(session.User)
 	switch {
 	case user == "":

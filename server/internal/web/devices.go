@@ -360,6 +360,10 @@ func (s *Server) apiDeviceRefresh(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) authenticateDevice(w http.ResponseWriter, r *http.Request) (model.Device, model.User, bool) {
+	return s.authenticateDeviceRequest(w, r, true)
+}
+
+func (s *Server) authenticateDeviceRequest(w http.ResponseWriter, r *http.Request, touch bool) (model.Device, model.User, bool) {
 	if !s.deviceSecureTransport(r) {
 		s.writeDeviceError(w, http.StatusForbidden, "https_required", "O modo gerenciado exige HTTPS.")
 		return model.Device{}, model.User{}, false
@@ -388,8 +392,10 @@ func (s *Server) authenticateDevice(w http.ResponseWriter, r *http.Request) (mod
 		s.writeDeviceError(w, http.StatusUnauthorized, "token_expired", "Renove a credencial do dispositivo.")
 		return model.Device{}, model.User{}, false
 	}
-	_ = s.store.TouchDevice(r.Context(), device.ID)
-	device.LastSeenAt = now
+	if touch {
+		_ = s.store.TouchDevice(r.Context(), device.ID)
+		device.LastSeenAt = now
+	}
 	return device, user, true
 }
 
@@ -421,8 +427,12 @@ func (s *Server) apiDeviceCatalog(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	protocols, err := s.store.MediaProtocols(r.Context())
+	if err != nil {
+		s.writeDeviceError(w, http.StatusServiceUnavailable, "protocols_unavailable", "Política de reprodução indisponível.")
+		return
+	}
 	var cameras []model.Camera
-	var err error
 	if user.Role == "admin" {
 		cameras, err = s.store.ListCameras(r.Context())
 	} else {
@@ -473,10 +483,11 @@ func (s *Server) apiDeviceCatalog(w http.ResponseWriter, r *http.Request) {
 		out = append(out, item)
 	}
 	s.writeDeviceJSON(w, http.StatusOK, map[string]any{
-		"device":   toAPIDevice(device),
-		"user":     toAPIUser(user),
-		"playback": s.devicePlayback(device, ""),
-		"server":   map[string]any{"version": s.cfg.Version, "time": s.now().UTC()},
+		"device":    toAPIDevice(device),
+		"user":      toAPIUser(user),
+		"playback":  s.devicePlayback(device, ""),
+		"server":    map[string]any{"version": s.cfg.Version, "time": s.now().UTC()},
+		"protocols": protocols,
 		"catalog": map[string]any{
 			"version":      catalogVersion(cameras, streamPaths),
 			"generated_at": s.now().UTC(),
@@ -606,9 +617,15 @@ func (s *Server) authorizeDeviceRead(w http.ResponseWriter, r *http.Request, req
 		http.Error(w, "unauthorized", http.StatusUnauthorized)
 		return
 	}
-	if device.RevokedAt != nil ||
-		!security.ConstantTimeEqual(device.PlaybackPasswordHash, security.HashToken(req.Password)) ||
-		!device.PlaybackExpiresAt.After(s.now()) {
+	valid := security.ConstantTimeEqual(device.PlaybackPasswordHash, security.HashToken(req.Password))
+	expiry := device.PlaybackExpiresAt
+	if req.Protocol == "hls" {
+		valid = isLoopbackIP(ip) && security.ConstantTimeEqual(deviceHLSPassword(device, req.Path), req.Password)
+		expiry = device.APIExpiresAt
+	} else if req.Protocol != "" && req.Protocol != "rtsp" {
+		valid = false
+	}
+	if device.RevokedAt != nil || !valid || !expiry.After(s.now()) {
 		s.authLimit.Fail(key)
 		s.authIPLimit.Fail(ipKey)
 		s.logger.Warn("device playback auth denied", "device", device.ID, "path", req.Path, "protocol", req.Protocol, "ip", ip)
@@ -639,7 +656,7 @@ func (s *Server) authorizeDeviceRead(w http.ResponseWriter, r *http.Request, req
 			return
 		}
 	}
-	if allowed, err := s.store.AdmitMediaRead(r.Context(), mediaCallbackID(req.ID), user, &device, camera, req.Path); err != nil || !allowed {
+	if allowed, err := s.store.AdmitProtocolRead(r.Context(), mediaCallbackID(req.ID), user, &device, camera, req.Path, mediaProtocolGroup(req.Protocol)); err != nil || !allowed {
 		http.Error(w, "unauthorized", http.StatusUnauthorized)
 		return
 	}
@@ -649,15 +666,14 @@ func (s *Server) authorizeDeviceRead(w http.ResponseWriter, r *http.Request, req
 	// Do not use the short web playback TTL here: it would interrupt normal
 	// managed playback periodically. Revocation is enforced with kick.
 	w.Header().Set("Content-Type", "application/json")
-	_ = json.NewEncoder(w).Encode(map[string]any{"expireAt": device.PlaybackExpiresAt.UTC()})
+	_ = json.NewEncoder(w).Encode(map[string]any{"expireAt": expiry.UTC()})
 }
 
 func toDeviceUpdateView(item model.DeviceSummary, recommended *model.AndroidUpdate) deviceUpdateView {
 	view := deviceUpdateView{DeviceSummary: item}
-	if item.InstalledVersionCode > 0 || item.InstalledVersionName != "" {
-		view.InstalledLabel = fmt.Sprintf("%s (%d)", item.InstalledVersionName, item.InstalledVersionCode)
-	} else {
-		view.InstalledLabel = "sem informação"
+	view.InstalledLabel = strings.TrimSpace(item.InstalledVersionName)
+	if view.InstalledLabel == "" {
+		view.InstalledLabel = "Versão não informada"
 	}
 	if item.AndroidVersion != "" || item.AndroidSDK > 0 {
 		view.AndroidLabel = item.AndroidVersion
@@ -671,19 +687,19 @@ func toDeviceUpdateView(item model.DeviceSummary, recommended *model.AndroidUpda
 	case model.DeviceClassRevoked:
 		view.UpdateStatusLabel, view.UpdateBadge = "revogado", "neutral"
 	case model.DeviceClassUnreported:
-		view.UpdateStatusLabel, view.UpdateBadge = "sem informação", "neutral"
+		view.UpdateStatusLabel, view.UpdateBadge = "Versão não informada", "neutral"
 	case model.DeviceClassNoRelease:
-		view.UpdateStatusLabel, view.UpdateBadge = "sem versão publicada", "neutral"
+		view.UpdateStatusLabel, view.UpdateBadge = "Sem referência", "neutral"
 	case model.DeviceClassDevelopment:
-		view.UpdateStatusLabel, view.UpdateBadge = "versão de desenvolvimento", "info"
+		view.UpdateStatusLabel, view.UpdateBadge = "Versão de desenvolvimento", "info"
 	case model.DeviceClassUpToDate:
-		view.UpdateStatusLabel, view.UpdateBadge = "atualizado", "ok"
+		view.UpdateStatusLabel, view.UpdateBadge = "Atualizado", "ok"
 	case model.DeviceClassSuperseded:
-		view.UpdateStatusLabel, view.UpdateBadge = "versão superior", "info"
+		view.UpdateStatusLabel, view.UpdateBadge = "Versão mais recente", "info"
 	case model.DeviceClassIncompatible:
-		view.UpdateStatusLabel, view.UpdateBadge = "incompatível", "off"
+		view.UpdateStatusLabel, view.UpdateBadge = "Incompatível", "off"
 	default:
-		view.UpdateStatusLabel, view.UpdateBadge = "desatualizado", "warn"
+		view.UpdateStatusLabel, view.UpdateBadge = "Atualização disponível", "warn"
 	}
 	if item.UpdateReportedAt != nil {
 		view.ReportedLabel = item.UpdateReportedAt.Format("02/01/2006 15:04")

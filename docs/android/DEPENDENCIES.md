@@ -44,6 +44,10 @@ Fontes upstream: [AGP 8.5](https://developer.android.com/build/releases/past-rel
 
 ## Transitividade e conteúdo dos APKs
 
+- `androidx.media3:media3-exoplayer-hls:1.8.0` adiciona parser e fonte HLS à
+  versão do Media3 já usada pelo player RTSP. A fonte de dados usa TLS da
+  plataforma e restringe origem e caminho antes de enviar o bearer.
+
 - UI e estado. Annotation / Annotation JVM 1.6.0, Annotation Experimental
   1.4.0, Arch Core 2.2.0, Collection 1.2.0, SavedState 1.2.1, Startup 1.1.1,
   Emoji2 1.3.0, ProfileInstaller 1.3.1, Tracing 1.0.0, ResourceInspection 1.0.1,

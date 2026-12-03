@@ -26,6 +26,26 @@ not replaced. A same-version reinstall requires identical signed input.
 Existing installations must already use schema 9 and the expected watchdog
 layout. Other schemas do not migrate automatically.
 
+### First BETA.1 → BETA.2 update
+
+After release approval, use the native signed BETA.2 set for the host
+architecture. Confirm the running BETA.1 version, save and verify a checkpoint,
+and run `livedock-update check` before the maintenance window. Install the
+verified set with `livedock-update install` and confirm `/healthz`, gateway and
+watchdog health and authorized playback. Verify persisted configuration, camera
+permissions, Android updates and pending revocations against the pre-update
+inventory. Retain the signed BETA.1 set and its verified checkpoint. On failure,
+follow the rollback and containment procedures on this page.
+
+For Android, inspect the published APK metadata for `app.livedock.android`,
+VersionCode 5 and the same signer as the installed BETA.1 (code 4). Upload and
+publish the approved APK on the configured Server channel. The app downloads
+the authenticated artifact and opens the Android installer for user confirmation.
+Verify that the managed session, Standalone catalog, Keystore and preferences
+are retained. A lower VersionCode cannot replace the installed APK in place.
+
+### Existing installations
+
 Before adopting a legacy host, identify the running Server from `/healthz`
 and the effective systemd executable, including drop-ins. Compare both with
 the installed executable's `--version` and the `current` slot. If they

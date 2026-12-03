@@ -1,6 +1,7 @@
 package app.livedock.android
 
 import android.annotation.SuppressLint
+import android.app.ActivityManager
 import android.app.AlertDialog
 import android.content.Intent
 import android.content.pm.ActivityInfo
@@ -51,7 +52,9 @@ import androidx.media3.exoplayer.analytics.AnalyticsListener
 import app.livedock.android.managed.ManagedAuthException
 import app.livedock.android.managed.ManagedAuthPolicy
 import app.livedock.android.managed.ManagedRepository
-import app.livedock.android.managed.ManagedStream
+import app.livedock.android.managed.ManagedPlayback
+import app.livedock.android.managed.ManagedProtocolUnavailableException
+import app.livedock.android.managed.ManagedTransport
 import app.livedock.android.standalone.SourceConnection
 import app.livedock.android.standalone.SourceRole
 import app.livedock.android.standalone.StandaloneRepository
@@ -79,6 +82,7 @@ class MultiActivity : AppCompatActivity() {
         private const val STATE_MAXIMIZED = "grid_maximized"
         private const val STATE_FULLSCREEN = "grid_fullscreen"
         private const val STATE_STOPPED = "grid_stopped"
+        private const val STATE_CONFIGURED_LAYOUT = "grid_configured_layout"
         private const val STATE_MANUAL_URLS = "grid_manual_urls"
         private const val MENU_REFRESH = 1
         private const val MENU_STOP = 2
@@ -113,6 +117,19 @@ class MultiActivity : AppCompatActivity() {
     private lateinit var credentialStore: CredentialStore
     private lateinit var preferenceStore: GridPreferenceStore
     private var preferences = GridPreferences()
+    private lateinit var kioskPin: KioskPin
+    private var pinningRequested = false
+    private val wallmount: Boolean get() = catalogMode && preferences.wallmount.enabled
+    private val wallmountLocksInteractions: Boolean get() = wallmount && preferences.wallmount.blockInteractions
+    private val wallmountHidesControls: Boolean get() = wallmount && (wallmountLocksInteractions || preferences.wallmount.hideControls)
+    private var useConfiguredLayout = true
+    private lateinit var wallmountButton: Button
+    private val rotation = Runnable {
+        nextRotationPage()?.let { page ->
+            pageIndex = page
+            applyPage(preservePlayers = false)
+        }
+    }
 
     private val handler = Handler(Looper.getMainLooper())
     private val loadExecutor = Executors.newSingleThreadExecutor()
@@ -147,6 +164,7 @@ class MultiActivity : AppCompatActivity() {
 
     private var catalogMode = false
     private var managedMode = false
+    private var managedTransport = ManagedTransport.RTSP
     private var managedIds: List<String> = emptyList()
     private var catalogIds: List<UUID> = emptyList()
     private var manualRawUrls: String = ""
@@ -162,8 +180,8 @@ class MultiActivity : AppCompatActivity() {
         val key: String,
         val label: String,
         val managedId: String? = null,
-        val mainSession: RtspSession? = null,
-        val subSession: RtspSession? = null,
+        val mainSession: PlaybackSource? = null,
+        val subSession: PlaybackSource? = null,
         var error: String? = null
     ) {
         fun availableProfiles(): Set<StreamProfile> {
@@ -175,7 +193,7 @@ class MultiActivity : AppCompatActivity() {
             return profiles
         }
 
-        fun session(profile: StreamProfile): RtspSession? = when (profile) {
+        fun session(profile: StreamProfile): PlaybackSource? = when (profile) {
             StreamProfile.MAIN -> mainSession
             StreamProfile.SUB -> subSession
         }
@@ -196,6 +214,7 @@ class MultiActivity : AppCompatActivity() {
         )
         preferences = preferenceStore.load()
         credentialStore = CredentialStore(this)
+        kioskPin = KioskPin(this)
 
         bindViews()
         setupBars()
@@ -212,6 +231,7 @@ class MultiActivity : AppCompatActivity() {
         val ids = intent.getStringArrayExtra(EXTRA_CAMERA_IDS)
         managedIds = intent.getStringArrayExtra(EXTRA_MANAGED_CAMERA_IDS)?.toList().orEmpty()
         managedMode = intent.hasExtra(EXTRA_MANAGED_CAMERA_IDS)
+        if (managedMode) managedTransport = ManagedTransport.load(this)
         catalogMode = ids != null || managedMode
         manualRawUrls = savedInstanceState?.getString(STATE_MANUAL_URLS)
             ?: intent.getStringExtra(EXTRA_MANUAL_URLS).orEmpty()
@@ -221,6 +241,10 @@ class MultiActivity : AppCompatActivity() {
             }
         }
 
+        useConfiguredLayout = savedInstanceState?.getBoolean(STATE_CONFIGURED_LAYOUT)
+            ?: (!wallmount || preferences.wallmount.restoreLayout)
+        if (wallmount) isFullscreen = true
+        if (wallmount && !preferences.wallmount.allowMaximize) pendingMaximizeKey = null
         applyOrientationPreference()
         applyLayout(preservePage = true)
         applySystemUi()
@@ -229,6 +253,7 @@ class MultiActivity : AppCompatActivity() {
         if (isFullscreen) showControls(autoHide = true)
 
         loadSources(initial = true)
+        window.decorView.postDelayed({ maybeRequestPinning() }, 600)
     }
 
     private fun bindViews() {
@@ -250,17 +275,28 @@ class MultiActivity : AppCompatActivity() {
         emptyTitle = findViewById(R.id.grid_empty_title)
         emptyMessage = findViewById(R.id.grid_empty_message)
         emptyButton = findViewById(R.id.grid_empty_button)
+        wallmountButton = findViewById(R.id.grid_wallmount_controls)
+        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(wallmountButton) { view, insets ->
+            val safe = insets.getInsets(WindowInsetsCompat.Type.displayCutout() or WindowInsetsCompat.Type.systemBars())
+            val params = view.layoutParams as FrameLayout.LayoutParams
+            params.topMargin = safe.top + dp(8)
+            params.leftMargin = safe.left + dp(8)
+            params.rightMargin = safe.right + dp(8)
+            view.layoutParams = params
+            insets
+        }
     }
 
     private fun setupBars() {
         backButton.setOnClickListener { handleBack() }
+        wallmountButton.setOnClickListener { showWallmountControls() }
         layoutButton.setOnClickListener {
             resetAutoHide()
-            showLayoutDialog()
+            if (preferences.wallmount.enabled) kioskPin.authorize(::showLayoutDialog, unlockWindowSeconds = preferences.wallmount.unlockSeconds) else showLayoutDialog()
         }
         fullscreenButton.setOnClickListener {
             resetAutoHide()
-            toggleFullscreen()
+            if (!wallmount) toggleFullscreen()
         }
         profileButton.setOnClickListener {
             resetAutoHide()
@@ -268,7 +304,7 @@ class MultiActivity : AppCompatActivity() {
         }
         menuButton.setOnClickListener {
             resetAutoHide()
-            showGridMenu()
+            if (wallmount) showWallmountControls() else showGridMenu()
         }
         pagePrev.setOnClickListener {
             resetAutoHide()
@@ -484,7 +520,7 @@ class MultiActivity : AppCompatActivity() {
 
     private fun onCellSingleTap() {
         if (SystemClock.elapsedRealtime() - lastPageGestureAt < PAGE_GESTURE_COOLDOWN_MS) return
-        if (!isFullscreen) return
+        if (!isFullscreen || wallmountHidesControls) return
         if (controlsVisible) {
             hideControls()
         } else {
@@ -493,6 +529,7 @@ class MultiActivity : AppCompatActivity() {
     }
 
     private fun onCellDoubleTap(index: Int) {
+        if (wallmount && !preferences.wallmount.allowMaximize) return
         if (SystemClock.elapsedRealtime() - lastPageGestureAt < PAGE_GESTURE_COOLDOWN_MS) return
         if (maximizedIndex == index) {
             restoreGrid()
@@ -516,6 +553,7 @@ class MultiActivity : AppCompatActivity() {
         maximizedKey = selected.source?.key
         pendingMaximizeKey = null
         pageGeneration += 1
+        scheduleRotation()
         for (i in slots.indices) {
             if (i != index) {
                 slots[i].stop(clearSource = false)
@@ -551,8 +589,8 @@ class MultiActivity : AppCompatActivity() {
         maximizedIndex = -1
         maximizedKey = null
         pendingMaximizeKey = null
-        val layout = preferences.resolvedLayout(isPortrait(), allSources.size)
-        val pageSize = minOf(layout.slots, MAX_SIMULTANEOUS_PLAYERS)
+        val layout = currentLayout()
+        val pageSize = minOf(layout.slots, preferences.activeLimit)
         val absoluteIndex = previousKey?.let { key ->
             allSources.indexOfFirst { it.key == key }
         } ?: -1
@@ -604,15 +642,16 @@ class MultiActivity : AppCompatActivity() {
         }
         updateBars()
         showControls(autoHide = isFullscreen)
+        scheduleRotation()
         Log.i(TAG, "MULTI: mosaico restaurado com reposição escalonada.")
     }
 
     private fun applyLayout(preservePage: Boolean) {
         val portrait = isPortrait()
-        val layout = preferences.resolvedLayout(portrait, allSources.size)
-        val spec = gridSpec(layout, portrait)
+        val layout = currentLayout(portrait)
+        val spec = gridSpec(layout, portrait, preferences.activeLimit)
         if (!preservePage) pageIndex = 0
-        val page = gridPage(allSources.size, layout, pageIndex)
+        val page = gridPage(allSources.size, layout, pageIndex, preferences.activeLimit)
         if (allSources.isNotEmpty()) pageIndex = page.index
 
         if (maximizedIndex >= 0) {
@@ -657,8 +696,8 @@ class MultiActivity : AppCompatActivity() {
 
     private fun applyPage(preservePlayers: Boolean = true) {
         val portrait = isPortrait()
-        val layout = preferences.resolvedLayout(portrait, allSources.size)
-        val page = gridPage(allSources.size, layout, pageIndex)
+        val layout = currentLayout(portrait)
+        val page = gridPage(allSources.size, layout, pageIndex, preferences.activeLimit)
         pageIndex = page.index
         val pageSources = itemsOnPage(allSources, page)
         val gen = ++pageGeneration
@@ -703,12 +742,14 @@ class MultiActivity : AppCompatActivity() {
         updatePageBar(page)
         updateSubtitle()
         updateStatsPanel()
+        syncScreenOn()
+        scheduleRotation()
     }
 
     private fun changePage(delta: Int) {
-        if (maximizedIndex >= 0) return
-        val layout = preferences.resolvedLayout(isPortrait(), allSources.size)
-        val current = gridPage(allSources.size, layout, pageIndex)
+        if (maximizedIndex >= 0 || wallmountLocksInteractions) return
+        val layout = currentLayout()
+        val current = gridPage(allSources.size, layout, pageIndex, preferences.activeLimit)
         if (current.count <= 1) return
         val target = (current.index + delta).coerceIn(0, current.count - 1)
         if (target == current.index) return
@@ -728,8 +769,8 @@ class MultiActivity : AppCompatActivity() {
             pendingMaximizeKey = null
             return
         }
-        val layout = preferences.resolvedLayout(isPortrait(), allSources.size)
-        val page = gridPage(allSources.size, layout, pageIndex)
+        val layout = currentLayout()
+        val page = gridPage(allSources.size, layout, pageIndex, preferences.activeLimit)
         val absoluteIndex = allSources.indexOfFirst { it.key == key }
         if (absoluteIndex < 0) {
             pendingMaximizeKey = null
@@ -755,22 +796,45 @@ class MultiActivity : AppCompatActivity() {
         }
     }
 
+    private fun currentLayout(portrait: Boolean = isPortrait()): GridLayoutMode =
+        if (useConfiguredLayout) preferences.resolvedLayout(portrait, allSources.size)
+        else defaultGridLayout(allSources.size)
+
     private fun currentPage(): GridPage =
-        gridPage(
-            allSources.size,
-            preferences.resolvedLayout(isPortrait(), allSources.size),
-            pageIndex
-        )
+        gridPage(allSources.size, currentLayout(), pageIndex, preferences.activeLimit)
+
+    private fun nextRotationPage(): Int? {
+        if (preferences.rotationSeconds == 0 || !resumed || !hasWindowFocus() || userStopped ||
+            maximizedIndex >= 0 || pendingMaximizeKey != null || pausedForLifecycle || isFinishing
+        ) return null
+        val page = currentPage()
+        return nextPlayablePage(page, allSources) { it.error == null }
+    }
+
+    private fun scheduleRotation() {
+        handler.removeCallbacks(rotation)
+        if (nextRotationPage() != null) {
+            handler.postDelayed(rotation, preferences.rotationSeconds * 1000L)
+        }
+    }
+
+    private fun syncScreenOn() {
+        val keepOn = (!wallmount || preferences.wallmount.keepScreenOn) &&
+            resumed && !pausedForLifecycle && !userStopped && slots.any { it.player?.isPlaying == true }
+        if (keepOn) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+    }
 
     private fun loadSources(initial: Boolean = false) {
         val generation = ++sourceLoadGeneration
         if (allSources.isEmpty()) {
             updateSubtitleMessage(getString(R.string.grid_subtitle_loading), R.color.hp_muted)
         }
+        val requireLiveCatalog = wallmount
         loadExecutor.execute {
             val result = runCatching {
                 when {
-                    managedMode -> loadManagedSources()
+                    managedMode -> loadManagedSources(requireLiveCatalog)
                     catalogMode -> loadCatalogSources()
                     else -> loadManualSources()
                 }
@@ -873,8 +937,10 @@ class MultiActivity : AppCompatActivity() {
         }
     }
 
-    private fun loadManagedSources(): List<GridSource> {
-        val snapshot = ManagedRepository(this).syncOrCached()
+    private fun loadManagedSources(requireLiveCatalog: Boolean): List<GridSource> {
+        val repository = ManagedRepository(this)
+        val snapshot = if (requireLiveCatalog || managedTransport == ManagedTransport.HLS) repository.sync() else repository.syncOrCached()
+        val managed = ManagedPlayback(repository, snapshot, managedTransport)
         managedSourcesFromCache = snapshot.fromCache
         val active = snapshot.catalog.activeById()
         return managedIds.map { cameraId ->
@@ -887,34 +953,12 @@ class MultiActivity : AppCompatActivity() {
                     error = getString(R.string.managed_access_removed)
                 )
             } else {
-                fun sessionFor(stream: ManagedStream?): RtspSession? {
-                    if (stream == null) return null
-                    val parsed = runCatching { RtspEndpoint.parse(stream.endpoint) }.getOrNull()
-                        ?: return null
-                    if (parsed.endpoint.scheme != "rtsp" || parsed.credentials != null) {
-                        return null
-                    }
-                    return RtspSession(
-                        parsed.endpoint,
-                        RtspCredentials(
-                            snapshot.session.playbackUsername,
-                            snapshot.session.playbackPassword
-                        )
-                    )
-                }
-                val main = sessionFor(camera.main)
-                val sub = sessionFor(camera.sub)
-                val legacy = if (camera.main == null && camera.sub == null) {
-                    sessionFor(ManagedStream(camera.path, camera.endpoint))
-                } else {
-                    null
-                }
                 val built = GridSource(
                     key = "managed:$cameraId",
                     label = camera.name,
                     managedId = cameraId,
-                    mainSession = main ?: legacy,
-                    subSession = sub
+                    mainSession = managed.primary(camera),
+                    subSession = managed.source(camera.sub)
                 )
                 if (built.availableProfiles().isEmpty()) {
                     built.error = getString(R.string.camera_source_missing)
@@ -986,12 +1030,12 @@ class MultiActivity : AppCompatActivity() {
     }
 
     private fun handleSourceLoadFailure(error: Throwable) {
+        if (error is ManagedProtocolUnavailableException) {
+            showManagedAccessRemoved(error.message ?: getString(R.string.managed_protocol_unavailable))
+            return
+        }
         if (error is ManagedAuthException && ManagedAuthPolicy.sessionLost(error.code)) {
-            stopAll(userInitiated = true)
-            updateSubtitleMessage(
-                getString(R.string.grid_subtitle_access_removed),
-                R.color.hp_error
-            )
+            showManagedAccessRemoved()
             return
         }
         val message = if (managedMode) {
@@ -1033,6 +1077,10 @@ class MultiActivity : AppCompatActivity() {
                 managedSyncInFlight = false
                 if (!resumed || isFinishing || isDestroyed) return@post
                 result.onSuccess { snapshot ->
+                    if (!snapshot.catalog.protocols.allows(managedTransport)) {
+                        showManagedAccessRemoved(getString(R.string.managed_protocol_unavailable))
+                        return@post
+                    }
                     val active = snapshot.catalog.activeById()
                     var removed = 0
                     allSources.forEach { source ->
@@ -1056,16 +1104,13 @@ class MultiActivity : AppCompatActivity() {
                             R.color.hp_warn
                         )
                         updateEmptyState()
+                        scheduleRotation()
                     }
                 }.onFailure { error ->
                     if (error is ManagedAuthException &&
                         ManagedAuthPolicy.sessionLost(error.code)
                     ) {
-                        stopAll(userInitiated = true)
-                        updateSubtitleMessage(
-                            getString(R.string.grid_subtitle_access_removed),
-                            R.color.hp_error
-                        )
+                        showManagedAccessRemoved()
                     } else {
                         updateSubtitleMessage(
                             getString(R.string.grid_subtitle_offline),
@@ -1074,6 +1119,16 @@ class MultiActivity : AppCompatActivity() {
                     }
                 }
             }
+        }
+    }
+
+    private fun showManagedAccessRemoved(message: String = getString(R.string.grid_subtitle_access_removed)) {
+        if (wallmount) allSources = emptyList()
+        stopAll(userInitiated = true)
+        updateSubtitleMessage(message, R.color.hp_error)
+        if (wallmount || allSources.isEmpty()) {
+            updateEmptyState()
+            emptyMessage.text = message
         }
     }
 
@@ -1087,6 +1142,7 @@ class MultiActivity : AppCompatActivity() {
         slots.forEach { it.stop(clearSource = false) }
         userStopped = true
         window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        handler.removeCallbacks(rotation)
         applyLayout(preservePage = true)
         if (userInitiated) {
             val page = currentPage()
@@ -1194,16 +1250,109 @@ class MultiActivity : AppCompatActivity() {
             when (item.itemId) {
                 MENU_REFRESH -> refreshSources()
                 MENU_STOP -> stopAll(userInitiated = true)
-                MENU_SETTINGS -> showSettingsDialog()
+                MENU_SETTINGS -> {
+                    if (preferences.wallmount.enabled) kioskPin.authorize(::showSettingsDialog, unlockWindowSeconds = preferences.wallmount.unlockSeconds)
+                    else showSettingsDialog()
+                }
                 MENU_STATS -> toggleStats()
                 MENU_VOLUME -> showVolumeDialog()
                 MENU_MANUAL_URLS -> showManualDialog()
-                MENU_ABOUT -> AboutDialog.show(this)
+                MENU_ABOUT -> startActivity(android.content.Intent(this, AboutActivity::class.java))
                 MENU_UPDATES -> startActivity(Intent(this, UpdateActivity::class.java))
             }
             true
         }
         popup.show()
+    }
+
+    private fun isPinned(): Boolean =
+        getSystemService(ActivityManager::class.java)?.lockTaskModeState == ActivityManager.LOCK_TASK_MODE_PINNED
+
+    private fun showWallmountControls() {
+        kioskPin.authorize({
+            val actions = listOf(
+                R.string.grid_settings to ::showSettingsDialog,
+                R.string.grid_layout_description to {
+                    if (maximizedIndex >= 0) restoreGrid()
+                    showLayoutDialog()
+                },
+                R.string.grid_refresh to ::refreshSources,
+                (if (isPinned()) R.string.kiosk_unpin_screen else R.string.kiosk_pin_screen) to ::toggleScreenPinning,
+                R.string.wallmount_lock_controls to {
+                    kioskPin.clearAuthorization()
+                    Toast.makeText(this, R.string.wallmount_controls_locked, Toast.LENGTH_SHORT).show()
+                },
+                R.string.wallmount_exit to ::exitWallmount
+            )
+            AlertDialog.Builder(this)
+                .setTitle(R.string.wallmount_controls)
+                .setItems(actions.map { getString(it.first) }.toTypedArray()) { _, index -> actions[index].second() }
+                .setNegativeButton(R.string.camera_form_cancel, null)
+                .show()
+        }, unlockWindowSeconds = preferences.wallmount.unlockSeconds)
+    }
+
+    private fun maybeRequestPinning() {
+        if (!wallmount || !preferences.wallmount.pinScreen) return
+        val manager = getSystemService(ActivityManager::class.java) ?: return
+        if (manager.lockTaskModeState == ActivityManager.LOCK_TASK_MODE_PINNED ||
+            manager.lockTaskModeState == ActivityManager.LOCK_TASK_MODE_LOCKED
+        ) {
+            pinningRequested = true
+            return
+        }
+        if (pinningRequested) return
+        pinningRequested = true
+        requestScreenPinning()
+    }
+
+    private fun requestScreenPinning() {
+        val manager = getSystemService(ActivityManager::class.java)
+        if (manager?.lockTaskModeState == ActivityManager.LOCK_TASK_MODE_PINNED) {
+            Toast.makeText(this, R.string.kiosk_already_pinned, Toast.LENGTH_SHORT).show()
+            return
+        }
+        if (manager == null || manager.lockTaskModeState != ActivityManager.LOCK_TASK_MODE_NONE) {
+            Toast.makeText(this, R.string.kiosk_pin_unavailable, Toast.LENGTH_LONG).show()
+            return
+        }
+        // No Device Owner or whitelist is required: this enters Android screen
+        // pinning, where the system itself asks for confirmation.
+        runCatching { startLockTask() }.onFailure {
+            Toast.makeText(this, R.string.kiosk_pin_unavailable, Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private fun toggleScreenPinning() {
+        val manager = getSystemService(ActivityManager::class.java)
+        if (manager?.lockTaskModeState == ActivityManager.LOCK_TASK_MODE_PINNED) {
+            runCatching { stopLockTask() }.onFailure {
+                Toast.makeText(this, R.string.kiosk_unpin_failed, Toast.LENGTH_LONG).show()
+            }
+        } else {
+            // Let the controls dialog finish dismissing before asking the
+            // system to enter screen pinning.
+            window.decorView.postDelayed({ requestScreenPinning() }, 600)
+        }
+    }
+
+    private fun exitWallmount() {
+        val manager = getSystemService(ActivityManager::class.java)
+        if (manager?.lockTaskModeState == ActivityManager.LOCK_TASK_MODE_LOCKED) {
+            Toast.makeText(this, R.string.kiosk_unpin_first, Toast.LENGTH_LONG).show()
+            return
+        }
+        if (manager?.lockTaskModeState == ActivityManager.LOCK_TASK_MODE_PINNED) {
+            // The PIN dialog already authorized this exit. Leave screen pinning
+            // without trapping the user in the app.
+            runCatching { stopLockTask() }.onFailure {
+                Toast.makeText(this, R.string.kiosk_unpin_failed, Toast.LENGTH_LONG).show()
+                return
+            }
+        }
+        kioskPin.clearAuthorization()
+        stopAll(userInitiated = true)
+        finish()
     }
 
     private fun toggleStats() {
@@ -1215,79 +1364,59 @@ class MultiActivity : AppCompatActivity() {
     }
 
     private fun showLayoutDialog() {
-        if (maximizedIndex >= 0) return
-        val layouts = GridLayoutMode.entries
-        val current = preferences.resolvedLayout(isPortrait(), allSources.size)
-        val group = RadioGroup(this).apply {
-            orientation = RadioGroup.VERTICAL
-            setPadding(dp(20), dp(4), dp(20), dp(4))
-        }
-        layouts.forEach { layout ->
-            val radio = android.widget.RadioButton(this).apply {
-                id = layout.ordinal + 1
-                text = layoutLabel(layout)
-                textSize = 15f
-                setTextColor(getColor(R.color.hp_text))
-                buttonTintList = getColorStateList(R.color.hp_accent)
-                isChecked = layout == current
-                minHeight = dp(46)
+        if (maximizedIndex >= 0) restoreGrid()
+        val view = layoutInflater.inflate(R.layout.dialog_grid_layout, null)
+        val orientation = view.findViewById<RadioGroup>(R.id.grid_layout_orientation)
+        val landscape = view.findViewById<Spinner>(R.id.grid_layout_landscape)
+        val portrait = view.findViewById<Spinner>(R.id.grid_layout_portrait)
+        val adapter = ArrayAdapter(
+            this,
+            android.R.layout.simple_spinner_item,
+            GridLayoutMode.entries.map(::layoutLabel)
+        ).apply { setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item) }
+        landscape.adapter = adapter
+        portrait.adapter = adapter
+        landscape.setSelection(GridLayoutMode.entries.indexOf(
+            preferences.resolvedLayout(portrait = false, allSources.size)
+        ))
+        portrait.setSelection(GridLayoutMode.entries.indexOf(
+            preferences.resolvedLayout(portrait = true, allSources.size)
+        ))
+        orientation.check(
+            when (preferences.orientation) {
+                GridOrientationPreference.PORTRAIT -> R.id.grid_orientation_portrait
+                GridOrientationPreference.LANDSCAPE -> R.id.grid_orientation_landscape
+                GridOrientationPreference.AUTO -> R.id.grid_orientation_auto
             }
-            group.addView(radio)
-        }
-        val container = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            addView(
-                TextView(this@MultiActivity).apply {
-                    text = getString(R.string.grid_layout_dialog_message)
-                    setTextColor(getColor(R.color.hp_muted))
-                    textSize = 11f
-                    setPadding(dp(20), dp(10), dp(20), dp(4))
-                }
-            )
-            addView(group, LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            ))
-        }
+        )
         AlertDialog.Builder(this)
             .setTitle(R.string.grid_layout_description)
-            .setView(container)
+            .setView(view)
             .setPositiveButton(R.string.grid_settings_apply) { _, _ ->
-                val layout = layouts.getOrNull(group.checkedRadioButtonId - 1) ?: current
-                applyLayoutSelection(layout)
+                val newOrientation = when (orientation.checkedRadioButtonId) {
+                    R.id.grid_orientation_portrait -> GridOrientationPreference.PORTRAIT
+                    R.id.grid_orientation_landscape -> GridOrientationPreference.LANDSCAPE
+                    else -> GridOrientationPreference.AUTO
+                }
+                preferences = preferences.copy(
+                    landscapeLayout = GridLayoutMode.entries[landscape.selectedItemPosition].slots,
+                    portraitLayout = GridLayoutMode.entries[portrait.selectedItemPosition].slots,
+                    orientation = newOrientation
+                )
+                preferenceStore.save(preferences)
+                useConfiguredLayout = true
+                pageIndex = 0
+                applyOrientationPreference()
+                applyLayout(preservePage = false)
+                applyPage(preservePlayers = true)
+                updateSubtitleMessage(getString(R.string.grid_settings_saved), R.color.hp_muted)
             }
             .setNegativeButton(R.string.camera_form_cancel, null)
             .show()
     }
 
-    private fun applyLayoutSelection(layout: GridLayoutMode) {
-        val portrait = isPortrait()
-        preferences = if (portrait) {
-            preferences.copy(portraitLayout = layout.slots)
-        } else {
-            preferences.copy(landscapeLayout = layout.slots)
-        }
-        preferenceStore.saveLayout(portrait = portrait, layout = layout)
-        pageIndex = 0
-        applyLayout(preservePage = false)
-        applyPage(preservePlayers = true)
-        updateSubtitleMessage(getString(R.string.grid_settings_saved), R.color.hp_muted)
-        if (layout.slots > MAX_SIMULTANEOUS_PLAYERS &&
-            allSources.size in 1..MAX_SIMULTANEOUS_PLAYERS
-        ) {
-            Toast.makeText(
-                this,
-                R.string.grid_layout_utilization_hint,
-                Toast.LENGTH_LONG
-            ).show()
-        }
-    }
-
     private fun showSettingsDialog() {
         val view = layoutInflater.inflate(R.layout.dialog_grid_settings, null)
-        val landscapeSpinner = view.findViewById<Spinner>(R.id.settings_landscape_layout)
-        val portraitSpinner = view.findViewById<Spinner>(R.id.settings_portrait_layout)
-        val orientationSpinner = view.findViewById<Spinner>(R.id.settings_orientation)
         val showNames = view.findViewById<CheckBox>(R.id.settings_show_names)
         val showIndicators = view.findViewById<CheckBox>(R.id.settings_show_indicators)
         val showStats = view.findViewById<CheckBox>(R.id.settings_show_stats)
@@ -1296,46 +1425,58 @@ class MultiActivity : AppCompatActivity() {
         val fit = view.findViewById<android.widget.RadioButton>(R.id.settings_fit_fit)
         val crop = view.findViewById<android.widget.RadioButton>(R.id.settings_fit_crop)
         val reset = view.findViewById<Button>(R.id.settings_reset)
-
-        val layoutLabels = GridLayoutMode.entries.map(::layoutLabel)
-        val layoutAdapter = ArrayAdapter(
-            this,
-            android.R.layout.simple_spinner_item,
-            layoutLabels
-        ).apply { setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item) }
-        landscapeSpinner.adapter = layoutAdapter
-        portraitSpinner.adapter = layoutAdapter
-
-        val orientationLabels = listOf(
-            getString(R.string.grid_settings_orientation_auto),
-            getString(R.string.grid_settings_orientation_portrait),
-            getString(R.string.grid_settings_orientation_landscape)
+        val performance = view.findViewById<Spinner>(R.id.settings_performance)
+        val rotationEnabled = view.findViewById<CheckBox>(R.id.settings_rotation_enabled)
+        val rotationInput = view.findViewById<android.widget.EditText>(R.id.settings_rotation_input)
+        val rotationChips = mapOf(
+            5 to view.findViewById<Button>(R.id.settings_rotation_5),
+            15 to view.findViewById<Button>(R.id.settings_rotation_15),
+            30 to view.findViewById<Button>(R.id.settings_rotation_30),
+            60 to view.findViewById<Button>(R.id.settings_rotation_60),
+            120 to view.findViewById<Button>(R.id.settings_rotation_120)
         )
-        orientationSpinner.adapter = ArrayAdapter(
-            this,
-            android.R.layout.simple_spinner_item,
-            orientationLabels
-        ).apply { setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item) }
+        val wallmountEnabled = view.findViewById<CheckBox>(R.id.settings_wallmount_enabled)
+        val wallmountSelection = view.findViewById<CheckBox>(R.id.settings_wallmount_selection)
+        val wallmountLayout = view.findViewById<CheckBox>(R.id.settings_wallmount_layout)
+        val wallmountScreen = view.findViewById<CheckBox>(R.id.settings_wallmount_screen)
+        val wallmountPinScreen = view.findViewById<CheckBox>(R.id.settings_wallmount_pin_screen)
+        val wallmountControls = view.findViewById<CheckBox>(R.id.settings_wallmount_hide)
+        val wallmountLock = view.findViewById<CheckBox>(R.id.settings_wallmount_lock)
+        val wallmountMaximize = view.findViewById<CheckBox>(R.id.settings_wallmount_maximize)
+        view.findViewById<Button>(R.id.settings_wallmount_pin).setOnClickListener { kioskPin.configure() }
+
+        performance.adapter = ArrayAdapter.createFromResource(this, R.array.grid_performance_profiles,
+            android.R.layout.simple_spinner_item).apply { setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item) }
+        rotationInput.filters = arrayOf(android.text.InputFilter.LengthFilter(3))
+        for ((seconds, button) in rotationChips) {
+            button.setOnClickListener {
+                rotationEnabled.isChecked = true
+                rotationInput.setText(seconds.toString())
+            }
+        }
+        fun rotationValue(): Int = rotationInput.text.toString().toIntOrNull()
+            ?.coerceIn(MIN_ROTATION_SECONDS, MAX_ROTATION_SECONDS)
+            ?: DEFAULT_ROTATION_SECONDS
 
         fun bindControls(values: GridPreferences) {
-            landscapeSpinner.setSelection(
-                GridLayoutMode.entries.indexOf(values.resolvedLayout(portrait = false, allSources.size))
-            )
-            portraitSpinner.setSelection(
-                GridLayoutMode.entries.indexOf(values.resolvedLayout(portrait = true, allSources.size))
-            )
-            orientationSpinner.setSelection(
-                when (values.orientation) {
-                    GridOrientationPreference.AUTO -> 0
-                    GridOrientationPreference.PORTRAIT -> 1
-                    GridOrientationPreference.LANDSCAPE -> 2
-                }
-            )
             showNames.isChecked = values.showNames
             showIndicators.isChecked = values.showIndicators
             showStats.isChecked = values.showStats
             startFullscreen.isChecked = values.startFullscreen
             autoOpen.isChecked = values.autoOpenGrid
+            performance.setSelection(PERFORMANCE_LIMITS.indexOf(values.activeLimit).coerceAtLeast(0))
+            rotationEnabled.isChecked = values.rotationSeconds > 0
+            rotationInput.setText(
+                (values.rotationSeconds.takeIf { it > 0 } ?: values.rotationValue).toString()
+            )
+            wallmountEnabled.isChecked = values.wallmount.enabled
+            wallmountSelection.isChecked = values.wallmount.restoreSelection
+            wallmountLayout.isChecked = values.wallmount.restoreLayout
+            wallmountScreen.isChecked = values.wallmount.keepScreenOn
+            wallmountPinScreen.isChecked = values.wallmount.pinScreen
+            wallmountControls.isChecked = values.wallmount.hideControls
+            wallmountLock.isChecked = values.wallmount.blockInteractions
+            wallmountMaximize.isChecked = values.wallmount.allowMaximize
             if (values.fitMode == GridFitMode.CROP) crop.isChecked = true else fit.isChecked = true
         }
 
@@ -1343,8 +1484,9 @@ class MultiActivity : AppCompatActivity() {
         reset.setOnClickListener {
             bindControls(
                 GridPreferences(
-                    landscapeLayout = defaultGridLayout(allSources.size).slots,
-                    portraitLayout = defaultGridLayout(allSources.size).slots
+                    landscapeLayout = preferences.landscapeLayout,
+                    portraitLayout = preferences.portraitLayout,
+                    orientation = preferences.orientation
                 )
             )
         }
@@ -1354,40 +1496,76 @@ class MultiActivity : AppCompatActivity() {
             .setView(view)
             .setPositiveButton(R.string.grid_settings_apply) { _, _ ->
                 val values = GridPreferences(
-                    landscapeLayout = GridLayoutMode.entries[landscapeSpinner.selectedItemPosition].slots,
-                    portraitLayout = GridLayoutMode.entries[portraitSpinner.selectedItemPosition].slots,
-                    orientation = when (orientationSpinner.selectedItemPosition) {
-                        1 -> GridOrientationPreference.PORTRAIT
-                        2 -> GridOrientationPreference.LANDSCAPE
-                        else -> GridOrientationPreference.AUTO
-                    },
+                    landscapeLayout = preferences.landscapeLayout,
+                    portraitLayout = preferences.portraitLayout,
+                    orientation = preferences.orientation,
                     showNames = showNames.isChecked,
                     showIndicators = showIndicators.isChecked,
                     showStats = showStats.isChecked,
                     startFullscreen = startFullscreen.isChecked,
                     fitMode = if (crop.isChecked) GridFitMode.CROP else GridFitMode.FIT,
-                    autoOpenGrid = autoOpen.isChecked
+                    autoOpenGrid = autoOpen.isChecked,
+                    activeLimit = PERFORMANCE_LIMITS[performance.selectedItemPosition],
+                    rotationSeconds = if (rotationEnabled.isChecked) rotationValue() else 0,
+                    rotationValue = rotationValue(),
+                    wallmount = WallmountPreferences(
+                        enabled = wallmountEnabled.isChecked,
+                        restoreSelection = wallmountSelection.isChecked,
+                        restoreLayout = wallmountLayout.isChecked,
+                        keepScreenOn = wallmountScreen.isChecked,
+                        pinScreen = wallmountPinScreen.isChecked,
+                        unlockSeconds = preferences.wallmount.unlockSeconds,
+                        hideControls = wallmountControls.isChecked,
+                        blockInteractions = wallmountLock.isChecked,
+                        allowMaximize = wallmountMaximize.isChecked
+                    )
                 )
+                val wasWallmount = wallmount
+                val wasPinScreen = preferences.wallmount.pinScreen
                 preferences = values
                 preferenceStore.save(values)
-                applyPreferences()
+                applyPreferences(wasWallmount, wasPinScreen)
             }
             .setNegativeButton(R.string.camera_form_cancel, null)
             .show()
     }
 
-    private fun applyPreferences() {
-        if (maximizedIndex >= 0) restoreGrid()
+    private fun applyPreferences(wasWallmount: Boolean, wasPinScreen: Boolean) {
+        useConfiguredLayout = !wallmount || preferences.wallmount.restoreLayout
+        if (maximizedIndex >= 0) {
+            maximizedIndex = -1
+            maximizedKey = null
+            pendingMaximizeKey = null
+            slots.forEach { it.stop(clearSource = true) }
+        }
+        if (wallmount || wasWallmount) {
+            isFullscreen = wallmount || preferences.startFullscreen
+            applySystemUi()
+            showControls(autoHide = isFullscreen)
+        }
         slots.forEach {
             it.setFitMode(preferences.fitMode)
             it.render()
         }
         applyOrientationPreference()
         applyLayout(preservePage = true)
-        applyPage(preservePlayers = true)
+        if (wallmount && !wasWallmount && managedMode) {
+            slots.forEach { it.stop(clearSource = true) }
+            pageGeneration += 1
+            allSources = emptyList()
+            updateEmptyState()
+            refreshSources()
+        } else {
+            applyPage(preservePlayers = true)
+        }
         updateStatsPanel()
         updateBars()
         updateSubtitleMessage(getString(R.string.grid_settings_saved), R.color.hp_muted)
+        if (wallmount && preferences.wallmount.pinScreen && (!wasWallmount || !wasPinScreen)) {
+            pinningRequested = false
+            window.decorView.postDelayed({ maybeRequestPinning() }, 400)
+        }
+        scheduleRotation()
     }
 
     private fun applyOrientationPreference() {
@@ -1413,7 +1591,12 @@ class MultiActivity : AppCompatActivity() {
     }
 
     private fun showControls(autoHide: Boolean) {
+        if (wallmountHidesControls) {
+            hideControls()
+            return
+        }
         if (!isFullscreen) {
+            wallmountButton.visibility = View.GONE
             topBar.visibility = View.VISIBLE
             controlsVisible = true
             slots.forEach { it.render() }
@@ -1423,6 +1606,7 @@ class MultiActivity : AppCompatActivity() {
             return
         }
         controlsVisible = true
+        wallmountButton.visibility = View.GONE
         topBar.visibility = View.VISIBLE
         slots.forEach { it.render() }
         updateBars()
@@ -1442,6 +1626,7 @@ class MultiActivity : AppCompatActivity() {
         autoHide?.let(handler::removeCallbacks)
         autoHide = null
         controlsVisible = false
+        wallmountButton.visibility = if (wallmount) View.VISIBLE else View.GONE
         topBar.visibility = View.GONE
         statsPanel.visibility = View.GONE
         updatePageBar(currentPage())
@@ -1494,6 +1679,8 @@ class MultiActivity : AppCompatActivity() {
             if (isFullscreen) R.string.grid_fullscreen_exit else R.string.grid_fullscreen_enter
         )
         val maximized = maximizedIndex >= 0
+        wallmountButton.visibility = if (wallmount && !controlsVisible) View.VISIBLE else View.GONE
+        fullscreenButton.visibility = if (wallmount) View.GONE else View.VISIBLE
         layoutButton.visibility = if (maximized) View.GONE else View.VISIBLE
         backButton.contentDescription = getString(
             if (maximized) R.string.grid_restore_description else R.string.grid_back_description
@@ -1601,7 +1788,7 @@ class MultiActivity : AppCompatActivity() {
     }
 
     private fun updatePageBar(page: GridPage) {
-        val visible = maximizedIndex < 0 && page.count > 1 &&
+        val visible = !wallmountLocksInteractions && maximizedIndex < 0 && page.count > 1 &&
             (!isFullscreen || controlsVisible)
         val visibility = if (visible) View.VISIBLE else View.GONE
         pagePrev.visibility = visibility
@@ -1750,6 +1937,7 @@ class MultiActivity : AppCompatActivity() {
     private fun handleBack() {
         when {
             maximizedIndex >= 0 -> restoreGrid()
+            wallmount -> showWallmountControls()
             isFullscreen -> toggleFullscreen()
             else -> {
                 stopAll(userInitiated = true)
@@ -1768,6 +1956,7 @@ class MultiActivity : AppCompatActivity() {
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
+        scheduleRotation()
         if (hasFocus && isFullscreen) {
             val controller = WindowInsetsControllerCompat(window, window.decorView)
             controller.hide(WindowInsetsCompat.Type.systemBars())
@@ -1779,6 +1968,7 @@ class MultiActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         resumed = true
+        scheduleRotation()
         startLoops()
         if (managedMode) {
             handler.removeCallbacks(managedSyncRunnable)
@@ -1797,6 +1987,7 @@ class MultiActivity : AppCompatActivity() {
 
     override fun onStop() {
         resumed = false
+        handler.removeCallbacks(rotation)
         stopLoops()
         handler.removeCallbacks(managedSyncRunnable)
         if (!isChangingConfigurations) {
@@ -1811,6 +2002,7 @@ class MultiActivity : AppCompatActivity() {
         outState.putString(STATE_MAXIMIZED, maximizedKey ?: pendingMaximizeKey)
         outState.putBoolean(STATE_FULLSCREEN, isFullscreen)
         outState.putBoolean(STATE_STOPPED, userStopped)
+        outState.putBoolean(STATE_CONFIGURED_LAYOUT, useConfiguredLayout)
         outState.putString(STATE_MANUAL_URLS, sanitizedManualUrls())
         super.onSaveInstanceState(outState)
     }
@@ -2100,7 +2292,7 @@ class MultiActivity : AppCompatActivity() {
                     emptyText.visibility = View.GONE
                     surface.visibility = View.VISIBLE
                     name.visibility =
-                        if (chromeVisible && preferences.showNames) View.VISIBLE else View.GONE
+                        if ((chromeVisible || wallmount) && preferences.showNames) View.VISIBLE else View.GONE
                     statusDot.visibility =
                         if (preferences.showIndicators) View.VISIBLE else View.GONE
                     statusDot.backgroundTintList = ContextCompat.getColorStateList(
@@ -2114,7 +2306,7 @@ class MultiActivity : AppCompatActivity() {
                         }
                     )
                     stateText.text = stateDetail ?: stateLabel()
-                    stateText.visibility = if (state != CellState.PLAYING && chromeVisible) {
+                    stateText.visibility = if (state != CellState.PLAYING && (chromeVisible || (wallmount && state == CellState.ERROR))) {
                         View.VISIBLE
                     } else {
                         View.GONE
@@ -2127,7 +2319,7 @@ class MultiActivity : AppCompatActivity() {
                         View.GONE
                     }
                     audioButton.visibility = if (
-                        active && (chromeVisible || audioSlot == index)
+                        active && !wallmountHidesControls && (chromeVisible || audioSlot == index)
                     ) {
                         View.VISIBLE
                     } else {
@@ -2494,9 +2686,7 @@ class MultiActivity : AppCompatActivity() {
 
             override fun onIsPlayingChanged(isPlaying: Boolean) {
                 if (!callbackGate.isCurrent(token)) return
-                if (isPlaying) {
-                    window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-                }
+                syncScreenOn()
             }
 
             override fun onPlayerError(error: PlaybackException) {
@@ -2523,7 +2713,7 @@ class MultiActivity : AppCompatActivity() {
                     updateAudioButton()
                     handler.postDelayed({
                         if (resumed && !userStopped) {
-                            Log.i(TAG, "MULTI: credencial RTSP expirada; renovando a grade uma vez.")
+                            Log.i(TAG, "MULTI: credencial de reprodução expirada; renovando a grade uma vez.")
                             loadSources(initial = false)
                         }
                     }, 1_000L)

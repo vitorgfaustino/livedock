@@ -8,11 +8,18 @@ internal enum class GridOrientationPreference { AUTO, PORTRAIT, LANDSCAPE }
 
 internal enum class GridFitMode { FIT, CROP }
 
-/**
- * Persistent grid preferences. They are intentionally separate from managed
- * credentials and from the temporary MAIN/SUB fallback. The same values can be
- * reused by the future Kiosk Mode.
- */
+internal data class WallmountPreferences(
+    val enabled: Boolean = false,
+    val restoreSelection: Boolean = true,
+    val restoreLayout: Boolean = true,
+    val keepScreenOn: Boolean = true,
+    val pinScreen: Boolean = false,
+    val unlockSeconds: Int = 60,
+    val hideControls: Boolean = true,
+    val blockInteractions: Boolean = true,
+    val allowMaximize: Boolean = false
+)
+
 internal data class GridPreferences(
     val landscapeLayout: Int? = null,
     val portraitLayout: Int? = null,
@@ -22,8 +29,15 @@ internal data class GridPreferences(
     val showStats: Boolean = false,
     val startFullscreen: Boolean = true,
     val fitMode: GridFitMode = GridFitMode.FIT,
-    val autoOpenGrid: Boolean = true
+    val autoOpenGrid: Boolean = true,
+    val activeLimit: Int = DEFAULT_SIMULTANEOUS_PLAYERS,
+    val rotationSeconds: Int = 0,
+    val rotationValue: Int = DEFAULT_ROTATION_SECONDS,
+    val wallmount: WallmountPreferences = WallmountPreferences()
 ) {
+    val autoOpenAuthorizedSelection: Boolean
+        get() = autoOpenGrid && (!wallmount.enabled || wallmount.restoreSelection)
+
     fun layoutFor(portrait: Boolean): Int? =
         if (portrait) portraitLayout else landscapeLayout
 
@@ -82,7 +96,25 @@ internal class GridPreferenceStore(private val backend: GridPreferenceBackend) {
         showStats = backend.getBoolean(KEY_SHOW_STATS, false),
         startFullscreen = backend.getBoolean(KEY_START_FULLSCREEN, true),
         fitMode = enumValue(backend.getString(KEY_FIT_MODE, null), GridFitMode.FIT),
-        autoOpenGrid = backend.getBoolean(KEY_AUTO_OPEN_GRID, true)
+        autoOpenGrid = backend.getBoolean(KEY_AUTO_OPEN_GRID, true),
+        activeLimit = backend.getInt(KEY_ACTIVE_LIMIT, DEFAULT_SIMULTANEOUS_PLAYERS)
+            .takeIf(PERFORMANCE_LIMITS::contains) ?: DEFAULT_SIMULTANEOUS_PLAYERS,
+        rotationSeconds = backend.getInt(KEY_ROTATION, 0)
+            .takeIf { it == 0 || it in MIN_ROTATION_SECONDS..MAX_ROTATION_SECONDS } ?: 0,
+        rotationValue = backend.getInt(KEY_ROTATION_VALUE, DEFAULT_ROTATION_SECONDS)
+            .takeIf { it in MIN_ROTATION_SECONDS..MAX_ROTATION_SECONDS } ?: DEFAULT_ROTATION_SECONDS,
+        wallmount = WallmountPreferences(
+            enabled = backend.getBoolean(KEY_WALLMOUNT, false),
+            restoreSelection = backend.getBoolean(KEY_WALLMOUNT_SELECTION, true),
+            restoreLayout = backend.getBoolean(KEY_WALLMOUNT_LAYOUT, true),
+            keepScreenOn = backend.getBoolean(KEY_WALLMOUNT_SCREEN, true),
+            pinScreen = backend.getBoolean(KEY_WALLMOUNT_PIN_SCREEN, false),
+            unlockSeconds = backend.getInt(KEY_WALLMOUNT_UNLOCK, 60)
+                .takeIf { it in setOf(0, 30, 60, 300) } ?: 60,
+            hideControls = backend.getBoolean(KEY_WALLMOUNT_HIDE, true),
+            blockInteractions = backend.getBoolean(KEY_WALLMOUNT_LOCK, true),
+            allowMaximize = backend.getBoolean(KEY_WALLMOUNT_MAXIMIZE, false)
+        )
     )
 
     fun save(preferences: GridPreferences) {
@@ -95,6 +127,18 @@ internal class GridPreferenceStore(private val backend: GridPreferenceBackend) {
         backend.putBoolean(KEY_START_FULLSCREEN, preferences.startFullscreen)
         backend.putString(KEY_FIT_MODE, preferences.fitMode.name)
         backend.putBoolean(KEY_AUTO_OPEN_GRID, preferences.autoOpenGrid)
+        backend.putInt(KEY_ACTIVE_LIMIT, preferences.activeLimit)
+        backend.putInt(KEY_ROTATION, preferences.rotationSeconds)
+        backend.putInt(KEY_ROTATION_VALUE, preferences.rotationValue)
+        backend.putBoolean(KEY_WALLMOUNT, preferences.wallmount.enabled)
+        backend.putBoolean(KEY_WALLMOUNT_SELECTION, preferences.wallmount.restoreSelection)
+        backend.putBoolean(KEY_WALLMOUNT_LAYOUT, preferences.wallmount.restoreLayout)
+        backend.putBoolean(KEY_WALLMOUNT_SCREEN, preferences.wallmount.keepScreenOn)
+        backend.putBoolean(KEY_WALLMOUNT_PIN_SCREEN, preferences.wallmount.pinScreen)
+        backend.putInt(KEY_WALLMOUNT_UNLOCK, preferences.wallmount.unlockSeconds)
+        backend.putBoolean(KEY_WALLMOUNT_HIDE, preferences.wallmount.hideControls)
+        backend.putBoolean(KEY_WALLMOUNT_LOCK, preferences.wallmount.blockInteractions)
+        backend.putBoolean(KEY_WALLMOUNT_MAXIMIZE, preferences.wallmount.allowMaximize)
     }
 
     fun saveLayout(portrait: Boolean, layout: GridLayoutMode?) {
@@ -124,7 +168,19 @@ internal class GridPreferenceStore(private val backend: GridPreferenceBackend) {
             KEY_SHOW_STATS,
             KEY_START_FULLSCREEN,
             KEY_FIT_MODE,
-            KEY_AUTO_OPEN_GRID
+            KEY_AUTO_OPEN_GRID,
+            KEY_ACTIVE_LIMIT,
+            KEY_ROTATION,
+            KEY_ROTATION_VALUE,
+            KEY_WALLMOUNT,
+            KEY_WALLMOUNT_SELECTION,
+            KEY_WALLMOUNT_LAYOUT,
+            KEY_WALLMOUNT_SCREEN,
+            KEY_WALLMOUNT_PIN_SCREEN,
+            KEY_WALLMOUNT_UNLOCK,
+            KEY_WALLMOUNT_HIDE,
+            KEY_WALLMOUNT_LOCK,
+            KEY_WALLMOUNT_MAXIMIZE
         ).forEach(backend::remove)
     }
 
@@ -144,6 +200,18 @@ internal class GridPreferenceStore(private val backend: GridPreferenceBackend) {
         const val KEY_START_FULLSCREEN = "grid_start_fullscreen"
         const val KEY_FIT_MODE = "grid_fit_mode"
         const val KEY_AUTO_OPEN_GRID = "grid_auto_open"
+        const val KEY_ACTIVE_LIMIT = "grid_active_limit"
+        const val KEY_ROTATION = "grid_rotation_seconds"
+        const val KEY_ROTATION_VALUE = "grid_rotation_value"
+        const val KEY_WALLMOUNT = "wallmount_enabled"
+        const val KEY_WALLMOUNT_SELECTION = "wallmount_restore_selection"
+        const val KEY_WALLMOUNT_LAYOUT = "wallmount_restore_layout"
+        const val KEY_WALLMOUNT_SCREEN = "wallmount_keep_screen_on"
+        const val KEY_WALLMOUNT_PIN_SCREEN = "wallmount_pin_screen"
+        const val KEY_WALLMOUNT_UNLOCK = "wallmount_unlock_seconds"
+        const val KEY_WALLMOUNT_HIDE = "wallmount_hide_controls"
+        const val KEY_WALLMOUNT_LOCK = "wallmount_block_interactions"
+        const val KEY_WALLMOUNT_MAXIMIZE = "wallmount_allow_maximize"
     }
 }
 

@@ -98,7 +98,7 @@
                     android:textColor="@color/hp_text"
                     android:textSize="18sp"
                     android:textStyle="bold"
-                    tools:text="0.1.0-alpha.3 (3)" />
+                    tools:text="0.1.0-alpha.3" />
 
                 <TextView
                     android:id="@+id/update_channel"

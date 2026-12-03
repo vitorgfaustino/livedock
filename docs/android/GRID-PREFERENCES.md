@@ -1,32 +1,24 @@
 # LiveDock APP — grid layouts and preferences
 
-This document describes the Alpha.3B grid model, the safe playback limit and the
-preferences that can be reused by the future Kiosk Mode. It is not a claim of
-simultaneous decoding capacity.
+BETA.2 separates the visual layout, the selection (up to 12 cameras),
+and the maximum number of active native players per page.
 
 ## Visual capacity and active players
 
-| Layout | Landscape grid | Portrait grid | Active players per page |
-|---|---|---|---|
-| 1 camera | 1x1 | 1x1 | 1 |
-| 2 cameras | 2x1 | 1x2 | 2 |
-| 4 cameras | 2x2 | 2x2 | 4 |
-| 6 cameras | 3x2 | 2x3 | 6 |
-| 9 cameras | 3x3 | 3x3 | 6 |
-| 12 cameras | 4x3 | 3x4 | 6 |
+| Layout | Landscape grid | Portrait grid |
+|---|---|---|
+| 1 | 1x1 | 1x1 |
+| 2 | 2x1 | 1x2 |
+| 4 | 2x2 | 2x2 |
+| 6 | 3x2 | 2x3 |
+| 9 | 3x3 | 3x3 |
+| 12 | 4x3 | 3x4 |
 
-The layout is the number of visible positions. The active-player limit is six,
-the maximum observed in the Alpha.3A/Phase 01E evidence. Layouts 9 and 12 show
-all positions but use pages of at most six cameras. Page 2 reuses the same six
-player slots; players from the previous page are released. Positions without a
-camera remain visibly empty and never start a player.
-
-A 12-position layout therefore means "twelve visible positions with two pages of
-six active players", not twelve simultaneous RTSP sessions. Devices and codecs
-may support less than six; the limit is a safety bound, not a hardware
-guarantee. The policy accepts an `activeLimit` parameter, so a future device
-profile can request 9 or 12 without changing the layout model; that requires new
-homologation and a UI/device policy.
+In Grid settings, choose Economy (2), Light (4), Balanced (6, default),
+Performance (9) or Advanced (12). The page size is the smaller of the chosen
+layout and the profile limit. Empty positions have no player. Choose a lower
+profile if decoding is unstable on the device. Grid playback favors SUB;
+maximizing favors MAIN. Each camera keeps its own fallback and reconnection.
 
 ## Preferences
 
@@ -44,6 +36,13 @@ from credentials and managed tokens.
 | `grid_start_fullscreen` | boolean | `true` |
 | `grid_fit_mode` | `FIT`, `CROP` | `FIT` |
 | `grid_auto_open` | boolean | `true` |
+| `grid_active_limit` | 2, 4, 6, 9, 12 | 6 |
+| `grid_rotation_seconds` | 0 (off) or 3–600 | 0 (off) |
+| `grid_rotation_value` | 3–600 | 30 |
+| `wallmount_enabled` | boolean | `false` |
+| `wallmount_restore_selection`, `wallmount_restore_layout` | boolean | `true` |
+| `wallmount_keep_screen_on`, `wallmount_hide_controls`, `wallmount_block_interactions` | boolean | `true` |
+| `wallmount_allow_maximize` | boolean | `false` |
 
 Only absent keys use these defaults. Existing explicit values are preserved
 across in-place updates.
@@ -60,18 +59,36 @@ authorized and playback was not explicitly stopped.
 
 ## Paging and page controls
 
-The page size is the selected layout capacity capped by the six-player active
-limit. Examples: 4 cameras in layout 1 use 4 pages; 4 in layout 2 use 2 pages;
-6 in layout 2 use 3 pages; 8 in layout 4 use 2 pages; 12 in layout 6, 9 or 12
-use 2 pages (the 9/12 layouts still paginate at six active players). The page
-indicator uses `N de M`; 56 dp side arrows with a translucent graphite
-background, LiveDock-green chevrons and a green pressed state are disabled at the
-first/last page, and all page controls are hidden when there is one page or when
-fullscreen controls are hidden. A horizontal swipe also changes pages (right to
-left = next, left to right = previous), including with fullscreen controls
-hidden; it requires 64 dp, horizontal dominance, velocity and a 450 ms cooldown,
-and ignores gestures starting at the screen edges. A page change releases the
-previous players and starts only the current page with the default SUB profile.
+With twelve cameras in layout 12, the Balanced profile uses two pages of six;
+Advanced uses one page of twelve. Manual paging uses the side arrows or a
+horizontal swipe when interactions are enabled. Automatic rotation can be
+enabled with any interval from 3 to 600 seconds (quick choices: 5, 15, 30, 60
+and 120). It skips pages without playable cameras and wraps to the first
+eligible page. Short intervals can be less suitable for HLS because of
+initialization and buffering. Previous players are released before opening the
+next page in staggered order. Rotation pauses while a camera is
+maximized, a dialog holds focus, the grid is in the background, or the grid is
+being edited. Restoring the grid returns to the page containing the maximized
+camera.
+
+`wallmount_pin_screen` defaults to false and stores whether Wallmount should
+request Android screen pinning when it activates. The PIN and screen pinning
+are complementary: the PIN authorizes LiveDock actions, while screen pinning
+uses the native Android confirmation and can be left with the system gesture.
+The app reports the effective lock-task state and never claims pinning when the
+system did not confirm it.
+
+`wallmount_unlock_seconds` accepts 0 (always ask), 30, 60 (default) or 300.
+The authorization deadline uses `SystemClock.elapsedRealtime()`, lives only in
+memory, and is cleared on background, app exit, Wallmount exit, PIN change or
+manual re-lock. The PIN verifier prefers a non-exportable Android Keystore HMAC
+key; PBKDF2 records from earlier BETA.2 builds are verified once and migrated.
+
+BETA.2 does not preload the next rotation page. Reusing player objects, keeping
+playback buffers alive or waiting for the first frame are not pre-connection.
+Pre-connection, adaptive preloading, decoder reuse, faster page transitions and
+temporarily retained MediaMTX connections are BETA.3 priorities and are not
+implemented in this version.
 
 ## Auto-open
 
@@ -86,29 +103,38 @@ revocation. A `ConnectivityManager` default-network callback (1.2 s debounce)
 retries the sync when connectivity returns; the 60 s loop remains a fallback and
 there is no high-frequency polling.
 
-## Kiosk readiness
+## Wallmount and basic kiosk
 
-The same values are ready for Alpha.4A:
+Open a Standalone or Managed grid and select **Settings → Wallmount**. Enable
+Wallmount and choose automatic opening and selection/layout restoration. The
+existing orientation, performance, names and indicators apply. The mode opens
+immersively. Keep-screen-on applies while the grid is foregrounded and playing.
+Managed Wallmount requires a live catalog on open and resume. Standalone checks
+that the restored cameras and their sources are still enabled locally.
 
-- a default grid can read the current selection and persisted layouts;
-- `MultiActivity` accepts `EXTRA_START_FULLSCREEN` and reads
-  `grid_start_fullscreen`;
-- the grid already supports orientation locking and `FLAG_KEEP_SCREEN_ON` while
-  playing;
-- state restoration after background uses the authorization and session rules
-  above;
-- the connection dot remains visible in fullscreen when `grid_show_indicators`
-  is on, without polling;
-- statistics use a width limited to the screen and stay above the interactive
-  controls.
+With the interaction lock enabled, the grid presents a **Wallmount controls**
+button. If enabled, the local PIN protects settings, layouts, exit and managed
+disconnection. Set a PIN of 6–12 digits after enabling Android screen security.
+Five failed attempts impose a 30-second wait. **Recover** asks Android to verify
+the device screen credential and clears the local PIN. After device credential
+recovery, reopen the controls and set a new PIN. If Android screen security was
+removed, the owner can re-enable it and use the recovery flow. If the owner has
+lost access to Android itself, follow the device owner's official recovery
+instructions. Clearing LiveDock data in Android settings is a last resort and
+removes local cameras, credentials and preferences.
 
-Alpha.3B does **not** register a launcher, a boot receiver, Device Admin, Lock
-Task Mode or a PIN. Those remain Alpha.4A scope.
+**Pin screen** asks Android to use its optional screen pinning feature. Follow
+system instructions to unpin before exiting. The app offers a local interaction
+lock. Corporate managed kiosk requires separate Android provisioning.
+
+Automatic grid opening runs when the user launches a new app task. On an Android
+restart, launch LiveDock after unlocking the device to revalidate and restore
+the grid. Automatic app launch at boot is outside BETA.2.
 
 ## Safe limits and validation
 
 The policy is covered by `GridLayoutPolicyTest` and `GridPreferencesTest`.
-Physical validation selected 12 cameras and confirmed six active players on page
+Historical Alpha.3B physical validation selected 12 cameras and confirmed six active players on page
 1 and six different active players on page 2. Page changes, orientation changes,
 maximization and background restoration were exercised with local synthetic
 streams. See [ALPHA-03B-ANDROID-UX](../audits/ALPHA-03B-ANDROID-UX.md).

@@ -24,6 +24,10 @@ node scripts/ci/check-monitor-selector.js
 echo "== monitor lifecycle tests =="
 node scripts/ci/check-monitor-lifecycle.js
 
+echo "== monitor order tests =="
+node scripts/ci/check-monitor-order.js
+node scripts/ci/check-monitor-fit.js
+
 echo "== first-party external URL check =="
 for file in server/internal/web/static/*.js; do
   case "$file" in

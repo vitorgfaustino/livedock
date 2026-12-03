@@ -1,6 +1,7 @@
 package web
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -345,7 +346,7 @@ func (s *Server) authorizedCamera(r *http.Request, user model.User, path string)
 }
 
 func (s *Server) handleHLS(w http.ResponseWriter, r *http.Request) {
-	if r.Header.Get("Sec-Fetch-Site") == "cross-site" {
+	if r.Header.Get("Sec-Fetch-Site") == "cross-site" || !s.mediaAllowed(r, "hls") {
 		writeMediaError(w, http.StatusForbidden)
 		return
 	}
@@ -375,11 +376,24 @@ func (s *Server) handleHLS(w http.ResponseWriter, r *http.Request) {
 		writeMediaError(w, http.StatusServiceUnavailable)
 		return
 	}
-	upstream := s.playback.hlsBase + "/" + path + "/" + rest
-	_, cookieState := s.playback.hlsCookies(session.TokenHash, path)
-	resp, err := s.playback.hlsRequest(r.Context(), upstream, path, username, secret, cookieState)
+	s.proxyHLS(w, r, hlsAccess{
+		cameraID: camera.ID, path: path, rest: rest, cookieScope: session.TokenHash,
+		username: username, secret: secret, allowed: func() bool { return s.mediaAllowed(r, "hls") },
+	})
+}
+
+type hlsAccess struct {
+	cameraID, path, rest, cookieScope, username, secret string
+	strictPlaylist                                      bool
+	allowed                                             func() bool
+}
+
+func (s *Server) proxyHLS(w http.ResponseWriter, r *http.Request, access hlsAccess) {
+	upstream := s.playback.hlsBase + "/" + access.path + "/" + access.rest
+	_, cookies := s.playback.hlsCookies(access.cookieScope, access.path)
+	resp, err := s.playback.hlsRequest(r.Context(), upstream, access.path, access.username, access.secret, cookies)
 	if err != nil {
-		s.logger.Warn("hls upstream failed", "camera", camera.ID, "error", err)
+		s.logger.Warn("hls upstream failed", "camera", access.cameraID)
 		writeMediaError(w, http.StatusBadGateway)
 		return
 	}
@@ -388,38 +402,43 @@ func (s *Server) handleHLS(w http.ResponseWriter, r *http.Request) {
 	case http.StatusOK, http.StatusPartialContent:
 	default:
 		if resp.StatusCode == http.StatusUnauthorized || resp.StatusCode == http.StatusForbidden {
-			s.playback.clearHLSCookies(session.TokenHash, path)
+			s.playback.clearHLSCookies(access.cookieScope, access.path)
 		}
 		if resp.StatusCode == http.StatusNotFound {
 			writeMediaError(w, http.StatusNotFound)
 			return
 		}
-		s.logger.Warn("hls upstream status", "camera", camera.ID, "status", resp.StatusCode)
+		s.logger.Warn("hls upstream status", "camera", access.cameraID, "status", resp.StatusCode)
 		writeMediaError(w, http.StatusBadGateway)
 		return
 	}
-	contentType := resp.Header.Get("Content-Type")
+	reader := io.Reader(resp.Body)
+	if strings.HasSuffix(strings.ToLower(access.rest), ".m3u8") {
+		body, err := io.ReadAll(io.LimitReader(resp.Body, maxPlaylistBytes+1))
+		if err != nil || len(body) > maxPlaylistBytes || (access.strictPlaylist && !validDevicePlaylist(body)) {
+			writeMediaError(w, http.StatusBadGateway)
+			return
+		}
+		if !access.strictPlaylist {
+			body = rewritePlaylist(body, s.playback.hlsBase)
+		}
+		reader = bytes.NewReader(body)
+		w.Header().Set("Content-Length", fmt.Sprintf("%d", len(body)))
+	}
+	if !access.allowed() {
+		w.Header().Del("Content-Length")
+		writeMediaError(w, http.StatusForbidden)
+		return
+	}
 	w.Header().Set("Cache-Control", "no-store, private, max-age=0")
 	w.Header().Set("Pragma", "no-cache")
 	w.Header().Set("X-Content-Type-Options", "nosniff")
 	w.Header().Set("Cross-Origin-Resource-Policy", "same-origin")
-	if contentType != "" {
+	if contentType := resp.Header.Get("Content-Type"); contentType != "" {
 		w.Header().Set("Content-Type", contentType)
 	}
-	if strings.HasSuffix(strings.ToLower(rest), ".m3u8") {
-		body, err := io.ReadAll(io.LimitReader(resp.Body, maxPlaylistBytes))
-		if err != nil {
-			writeMediaError(w, http.StatusBadGateway)
-			return
-		}
-		body = rewritePlaylist(body, s.playback.hlsBase)
-		w.Header().Set("Content-Length", fmt.Sprintf("%d", len(body)))
-		w.WriteHeader(http.StatusOK)
-		_, _ = w.Write(body)
-		return
-	}
 	w.WriteHeader(http.StatusOK)
-	_, _ = io.Copy(w, resp.Body)
+	_, _ = io.Copy(w, reader)
 }
 
 func safeHLSRest(rest string) (string, bool) {
@@ -497,6 +516,10 @@ func (s *Server) handleWHEPStart(w http.ResponseWriter, r *http.Request) {
 	prefix := "/" + path + "/whep/"
 	if !strings.HasPrefix(location.Path, prefix) || strings.TrimPrefix(location.Path, prefix) == "" {
 		writeMediaError(w, http.StatusBadGateway)
+		return
+	}
+	if !s.mediaAllowed(r, "webrtc") {
+		writeMediaError(w, http.StatusForbidden)
 		return
 	}
 	playID, err := s.playback.addWHEPSession(username, username, secret, session.TokenHash, path, location.Path)
@@ -588,7 +611,7 @@ func (s *Server) authorizeWHEP(w http.ResponseWriter, r *http.Request) (model.Us
 		writeMediaError(w, http.StatusUnauthorized)
 		return model.User{}, model.Session{}, model.Camera{}, false
 	}
-	if !s.playbackRequestAllowed(r, session) {
+	if !s.playbackRequestAllowed(r, session) || (r.Method != http.MethodDelete && !s.mediaAllowed(r, "webrtc")) {
 		writeMediaError(w, http.StatusForbidden)
 		return model.User{}, model.Session{}, model.Camera{}, false
 	}

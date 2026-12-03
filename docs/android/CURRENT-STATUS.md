@@ -11,9 +11,14 @@
 > APK, did not bypass Privacy Mode or `FLAG_SECURE`, and changed no Android
 > source, identity or VersionCode.
 
-**Alpha closed — BETA.1 published.** The product is in its first official Beta.
-No new feature, benchmark or optional homologation is part of the release. The
-source tree builds `0.1.0-beta.1` / VersionCode 4. VersionCode history was
+**BETA.2 candidate.** The development branch builds `0.1.0-beta.2` / VersionCode
+5 for `app.livedock.android` on Android 12 or later. The native Standalone and
+Managed grids share configurable limits and optional page rotation. Wallmount
+adds immersive playback, optional local PIN protection and Android screen
+pinning. See [grid preferences and recovery](GRID-PREFERENCES.md) for the
+owner controls. Physical qualification of this candidate is pending.
+
+**Historical BETA.1 release.** VersionCode history was
 verified before the bump: the only previous official artifact in the
 `app.livedock.android` identity is `0.1.0-alpha.1` (versionCode 1); the preserved
 unsigned candidates used versionCode 2 and 3. The signed BETA.1 APK is published

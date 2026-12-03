@@ -152,6 +152,8 @@ internal class ManagedSessionStore(
         put("version", catalog.version)
         put("fetched_at", catalog.fetchedAtMillis)
         put("playback_expires_at", catalog.playbackExpiresAt)
+        put("protocols", JSONObject().put("hls", catalog.protocols.hls)
+            .put("rtsp", catalog.protocols.rtsp).put("webrtc", catalog.protocols.webrtc))
         put("cameras", JSONArray().apply {
             catalog.cameras.forEach { camera ->
                 put(JSONObject().apply {
@@ -194,7 +196,8 @@ internal class ManagedSessionStore(
             version = json.optString("version").take(64),
             fetchedAtMillis = json.optLong("fetched_at", 0L),
             cameras = cameras,
-            playbackExpiresAt = json.optLong("playback_expires_at", 0L)
+            playbackExpiresAt = json.optLong("playback_expires_at", 0L),
+            protocols = parseManagedProtocols(json.optJSONObject("protocols"))
         )
     }
 

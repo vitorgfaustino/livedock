@@ -51,6 +51,25 @@ This is a theoretical example, not a benchmark: it assumes every viewer uses the
 same 2 Mbps profile and it is not a universal bandwidth claim. The camera's own
 connection limits still apply.
 
+### Protocols in the BETA.2 candidate
+
+LiveDock centralizes access to streams. Cameras and NVRs can be direct
+sources. go2rtc and Frigate are optional integrations. Managed viewers reach
+the gateway without access to the camera VLAN.
+
+- **Android over HTTPS/HLS:** uses the Server's HTTPS listener, usually
+  `443/tcp`. Use this option for HTTPS proxies, VPNs and restricted VLANs.
+  HLS segments can add latency.
+- **Android over RTSP/TCP:** uses HTTPS for device management and an additional
+  media port, usually `8554/tcp`. Conventional RTSP is cleartext. Use a trusted
+  network or VPN. RTSP remains the default.
+- **Web/PWA:** HLS uses HTTPS. WebRTC signals over HTTPS and sends media over
+  the MediaMTX ICE listener. The native Android app provides Wallmount and
+  basic kiosk controls.
+
+See the [proxy and ports guide](docs/web/REVERSE-PROXY.md) and
+[Android grid and kiosk settings](docs/android/GRID-PREFERENCES.md).
+
 ## Gallery
 
 <table>

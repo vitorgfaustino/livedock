@@ -62,7 +62,37 @@ No new feature, benchmark, optional homologation or intermediate phase is part
 of BETA.1. Observations outside this scope go to the backlog and are not
 release gates.
 
-### Backlog BETA.2+
+### BETA.2 (integration complete, publication pending)
+
+- Configurable Web and Android playback capacity, automatic page rotation,
+  installable Web monitor, and Android Wallmount with basic PIN protection.
+- Direct position swaps for Web/PWA drag-and-drop, image-fit modes, clearer
+  settings tabs, dedicated Help/About pages and device version presentation
+  without VersionCode outside technical details.
+- Device update presentation, revocation status and release workflow review.
+- Candidate version `0.1.0-beta.2`, Android VersionCode 5. DEV, physical
+  device and release qualification determine the supported matrix.
+- Publication gates still open: standalone PWA installation, revocation of a
+  disposable DEV device, and Kiosk PIN/recovery with the owner. Image-fit
+  validation with 4:3, 16:9, 9:16 and 704x480 anamorphic sources is complete.
+  Physical screenshots blocked by `FLAG_SECURE` require the maintainer.
+
+### BETA.3 priorities
+
+- Pre-connection and adaptive preloading of the next rotation page, decoder
+  reuse, faster page transitions and evaluation of temporarily retained
+  MediaMTX connections. BETA.2 does not preload cameras: player reuse,
+  playback buffers and first-frame waiting are not preloading.
+- Adaptive grid for partially filled pages. The BETA.2 layout engine remains
+  unchanged.
+- Advanced kiosk and dedicated device management (Device Owner, DPC or a
+  dedicated launcher) remain out of BETA.2. Screen pinning is optional and uses
+  only Android's native confirmation flow.
+
+### Backlog BETA.3+
+
+RTSPS, RTSP tunneling e TURN aguardam evidência de benefício em cenários não
+cobertos por HLS/HTTPS, RTSP/TCP ou WebRTC direto.
 
 Candidate work, not mandatory conditions for BETA.1 or BETA.2:
 
@@ -71,7 +101,11 @@ Candidate work, not mandatory conditions for BETA.1 or BETA.2:
 - physical ARM64 servers and Raspberry Pi 4/5;
 - a dedicated Ubuntu 24.04 VM;
 - Safari and Firefox;
-- Android TV and TV boxes;
+- Android TV/Google TV, Fire TV, Vega OS, TV boxes and a dedicated launcher;
+- Android 9–11, advanced managed kiosk/Device Owner, and a native iOS app;
+- automatic APK import, push notifications and offline playback;
+- NVR/recording, object detection/AI, transcoding, mosaics, external relay and M3U export;
+- GHCR publication and independent external security audit;
 - real H.265 cameras and Main 10;
 - multi-hour and multi-day tests;
 - commercial Android screenshots;
@@ -87,8 +121,8 @@ Candidate work, not mandatory conditions for BETA.1 or BETA.2:
 - Alpha artifacts are preserved. BETA.1 is built from the independent
   distribution commit and only the maintainer signs it offline; unsigned build
   output is never distributed.
-- Layouts of 9 and 12 positions show the visual capacity but paginate at most
-  6 active players; simultaneous 9/12 decoding is not claimed.
+- BETA.1 limits playback to six active players. BETA.2 retains six as the
+  default and adds explicit 9/12 profiles subject to device and codec capacity.
 - The production installation, service health checks and physical Android
   acceptance are validated with the first installation, not before it. The
   homologation record lists them as caveats.

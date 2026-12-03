@@ -10,6 +10,10 @@ assert.strictEqual(pagination.pageSize(4, 6), 4);
 assert.strictEqual(pagination.pageSize(6, 6), 6);
 assert.strictEqual(pagination.pageSize(9, 6), 6);
 assert.strictEqual(pagination.pageSize(12, 6), 6);
+assert.strictEqual(pagination.pageSize(12, 0), 12);
+assert.strictEqual(pagination.pageSize(9, 0), 9);
+assert.strictEqual(pagination.pageSize(9, undefined), 9);
+assert.strictEqual(pagination.pageSize(12, 12), 12);
 
 for (const [selected, layout, expected] of [
   [4, 1, 4],
@@ -46,6 +50,17 @@ for (const [selected, layout, expected] of [
 }
 
 const selected = Array.from({ length: 12 }, (_, index) => `cam-${index + 1}`);
+for (const limit of [2, 4, 6, 9, 12]) {
+  assert.deepStrictEqual(pagination.pageCameras(selected, 12, limit, 0), selected.slice(0, limit));
+  assert.strictEqual(pagination.pageCount(selected.length, 12, limit), Math.ceil(12 / limit));
+}
+assert.strictEqual(pagination.pageCount(12, 12, 0), 1);
+assert.strictEqual(pagination.pageCount(12, 9, 0), 2);
+assert.deepStrictEqual(pagination.pageCameras(selected, 12, 0, 0), selected);
+assert.deepStrictEqual(pagination.pageCameras(selected, 9, 9, 1), selected.slice(9));
+assert.strictEqual(pagination.nextPlayablePage(selected, 4, 6, 0, (id) => id === "cam-12"), 2);
+assert.strictEqual(pagination.nextPlayablePage(selected, 4, 6, 2, (id) => id === "cam-1"), 0);
+assert.strictEqual(pagination.nextPlayablePage(selected, 4, 6, 0, (id) => id === "cam-1"), null);
 assert.deepStrictEqual(pagination.pageCameras(selected, 4, 6, 0), [
   "cam-1", "cam-2", "cam-3", "cam-4"
 ]);

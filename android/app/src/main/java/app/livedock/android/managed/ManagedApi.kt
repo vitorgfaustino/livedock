@@ -137,7 +137,8 @@ internal class ManagedApi(private val appVersion: String) : ManagedRemote {
             playbackExpiresAt = playback?.optString("expires_at")
                 ?.takeIf { it.isNotEmpty() }
                 ?.let(::parseTime)
-                ?: 0L
+                ?: 0L,
+            protocols = parseManagedProtocols(json.optJSONObject("protocols"))
         )
     }
 

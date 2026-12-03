@@ -76,7 +76,7 @@ Outputs:
 - copies in `artifacts/` created by the script, ignored by Git
 
 The debug variant uses `app.livedock.android.debug`, versionName
-`0.1.0-alpha.3-debug`, label `LiveDock Dev`, and the Android debug key. The
+`0.1.0-beta.2-debug`, label `LiveDock DEV`, and the Android debug key. The
 release variant is minified with R8 and **unsigned**; it is not a production
 artifact until the owner signs it with the official release key. Gradle never
 falls back to the debug key for a release build.
@@ -123,13 +123,13 @@ Expected official identity:
 
 - package: `app.livedock.android`
 - label: `LiveDock`
-- versionName: `0.1.0-alpha.3`
-- versionCode: `3`
+- versionName: `0.1.0-beta.2`
+- versionCode: `5`
 - minSdkVersion: `31`
 - targetSdkVersion: `34`
 
-The debug artifact shows `app.livedock.android.debug`, label `LiveDock Dev` and
-`0.1.0-alpha.3-debug`. The release artifact is unsigned and must not show a
+The debug artifact shows `app.livedock.android.debug`, label `LiveDock DEV` and
+`0.1.0-beta.2-debug`. The release artifact is unsigned and must not show a
 signer. `scripts/release/verify-release.sh` checks the official signed identity,
 including signature scheme v2/v3 and the absence of the debug certificate.
 
@@ -138,7 +138,7 @@ including signature scheme v2/v3 and the absence of the debug certificate.
 Installation is a separate, authorized operation:
 
 ```bash
-scripts/install/install-apk.sh artifacts/livedock-app-0.1.0-alpha.3-debug.apk
+scripts/install/install-apk.sh artifacts/livedock-app-0.1.0-beta.2-debug.apk
 ```
 
 The debug package is `app.livedock.android.debug`; it does not replace an

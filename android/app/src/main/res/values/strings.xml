@@ -33,7 +33,7 @@
     <string name="no_cameras_hint">Adicione uma câmera local ou conecte um LiveDock Server.</string>
     <string name="camera_list_status">Câmeras: %1$d · Selecionadas: %2$d</string>
     <string name="camera_list_hint">Selecione ao menos uma câmera para abrir a grade.</string>
-    <string name="camera_list_page_hint">A grade reproduz até 6 câmeras por página; layouts maiores usam paginação.</string>
+    <string name="camera_list_page_hint">O perfil atual permite até %1$d câmeras por página.</string>
     <string name="camera_selection_limit">Selecione até 12 câmeras. A grade reproduz no máximo 6 por página.</string>
     <string name="camera_selection_layout">Selecione de 1 a 12 câmeras.</string>
     <string name="select_camera_for_grid">Selecionar câmera para a grade</string>
@@ -221,8 +221,7 @@
     <string name="grid_reconnecting">Reconectando em %1$ds</string>
     <string name="grid_stopped">Parado</string>
     <string name="grid_error">Erro</string>
-    <string name="grid_layout_dialog_message">Layouts de 9 e 12 posições usam páginas de até 6 players ativos. A capacidade visual não garante decodificação simultânea.</string>
-    <string name="grid_layout_utilization_hint">Com até 6 câmeras, o layout 6 aproveita melhor a tela. Layouts 9 e 12 usam páginas de 6.</string>
+    <string name="grid_layout_dialog_message">A seleção usa mais de uma página quando ultrapassa o layout ou o limite do perfil de desempenho.</string>
     <string name="grid_settings_title">Configurações da grade</string>
     <string name="grid_settings_landscape">Layout horizontal</string>
     <string name="grid_settings_portrait">Layout vertical</string>
@@ -240,8 +239,127 @@
     <string name="grid_settings_fit_crop">Preencher com recorte</string>
     <string name="grid_settings_apply">Aplicar</string>
     <string name="grid_settings_defaults">Restaurar padrões</string>
-    <string name="grid_settings_note">Até 6 players simultâneos. Layouts 9 e 12 usam paginação.</string>
+    <string name="grid_settings_note">Se a reprodução travar, reduza as câmeras simultâneas.</string>
+    <string name="grid_performance">Câmeras simultâneas</string>
+    <string-array name="grid_performance_profiles">
+        <item>Até 2 câmeras</item>
+        <item>Até 4 câmeras</item>
+        <item>Até 6 câmeras (recomendado)</item>
+        <item>Até 9 câmeras</item>
+        <item>Até 12 câmeras</item>
+    </string-array>
+    <string name="grid_rotation">Rotação automática</string>
+    <string name="grid_rotation_enable">Ativar rotação automática</string>
+    <string name="grid_rotation_seconds">Intervalo</string>
+    <string name="grid_rotation_unit">segundos</string>
+    <string name="grid_rotation_hint">Entre 3 e 600 segundos. Intervalos curtos podem ser menos adequados para HLS.</string>
+    <string name="wallmount_enabled">Ativar Wallmount</string>
+    <string name="wallmount_section">Wallmount</string>
+    <string name="wallmount_selection">Restaurar a última seleção autorizada</string>
+    <string name="wallmount_layout">Restaurar o layout configurado</string>
+    <string name="wallmount_screen">Manter a tela ligada durante a reprodução</string>
+    <string name="wallmount_hide">Ocultar controles de reprodução</string>
+    <string name="wallmount_lock">Bloquear interações acidentais</string>
+    <string name="wallmount_maximize">Permitir maximizar uma câmera</string>
+    <string name="wallmount_controls">Controles do Wallmount</string>
+    <string name="managed_transport_title">Conexão de vídeo</string>
+    <string name="settings_title">Configurações</string>
+    <string name="settings_monitoring">Monitoramento</string>
+    <string name="settings_dedicated">Monitor dedicado</string>
+    <string name="settings_app">Aplicativo</string>
+    <string name="protocol_help_toggle">Ajuda e dicas</string>
+    <string name="settings_version_label">LiveDock APP %1$s</string>
+    <string name="settings_technical_details">Detalhes técnicos\nPacote: %1$s\nVersão instalada: %2$s (%3$d)\nServidor: %4$s</string>
+    <string name="customize_grid_title">Personalizar grade</string>
+    <string name="customize_grid_hint">Arraste pela alça de seis pontos ou use as setas. A ordem vale para a grade, a paginação e a rotação.</string>
+    <string name="customize_drag_handle">Arrastar câmera</string>
+    <string name="customize_select">Selecionar câmera para a grade</string>
+    <string name="customize_up">Mover para cima</string>
+    <string name="customize_down">Mover para baixo</string>
+    <string name="customize_save">Salvar</string>
+    <string name="customize_reset">Restaurar ordem padrão</string>
+    <string name="managed_transport_hls">HTTPS — Mais fácil de conectar</string>
+    <string name="managed_transport_rtsp">RTSP — Menor atraso nas imagens</string>
+    <string name="managed_transport_disabled">%1$s · indisponível</string>
+    <string name="managed_transport_info">Entenda as diferenças</string>
+    <string name="protocol_help_back">Voltar</string>
+    <string name="protocol_help_intro">Os dois modos mostram as mesmas câmeras. A escolha muda a forma de conectar e o atraso esperado.</string>
+    <string name="protocol_help_hls_title">HTTPS — Mais fácil de conectar</string>
+    <string name="protocol_help_hls_body">Conexão protegida, ideal para redes empresariais, VPN e ambientes com restrições de rede. As imagens podem apresentar um atraso adicional.</string>
+    <string name="protocol_help_hls_example">Exemplo: assistir pelo navegador ou pelo celular fora de casa, usando a conexão segura do LiveDock.</string>
+    <string name="protocol_help_rtsp_title">RTSP — Menor atraso nas imagens</string>
+    <string name="protocol_help_rtsp_body">Ideal para monitores dedicados em redes locais confiáveis. Pode exigir uma configuração adicional na rede. O RTSP convencional não oferece criptografia de transporte.</string>
+    <string name="protocol_help_rtsp_example">Exemplo: um tablet fixo na parede, na mesma rede da casa, priorizando resposta rápida.</string>
+    <string name="protocol_help_technical_toggle">Informações técnicas</string>
+    <string name="protocol_help_technical_body">HLS usa HTTPS, normalmente na porta 443. RTSP usa TCP, normalmente na porta 8554. Nos dois modos, o APP gerenciado acessa o LiveDock e o gateway se conecta às câmeras e NVRs. O consumo de recursos varia com o aparelho, codec e perfil; não há garantia de vantagem de CPU ou RAM para um protocolo específico.</string>
+    <string name="managed_protocol_unavailable">O protocolo selecionado está indisponível. Escolha outro em Conexão de vídeo.</string>
+    <string name="managed_transport_info_body">HTTPS — Mais fácil de conectar\nConexão protegida, ideal para redes empresariais, VPN e ambientes com restrições de rede. As imagens podem apresentar um atraso adicional por causa dos segmentos HLS.\n\nRTSP — Menor atraso nas imagens\nIdeal para monitores dedicados em redes locais confiáveis. Pode exigir uma configuração adicional na rede. O RTSP convencional não oferece criptografia de transporte; use LAN confiável ou VPN.\n\nDetalhes técnicos\nHLS usa HTTPS (normalmente porta 443). RTSP usa TCP (normalmente porta 8554). Nos dois modos, o APP gerenciado acessa o LiveDock e o gateway se conecta às câmeras e NVRs. O consumo de recursos varia com o aparelho, codec e perfil.</string>
+    <string name="wallmount_exit">Sair do Wallmount</string>
+    <string name="wallmount_section_hint">A abertura automática, a orientação e os indicadores usam as opções da grade acima.</string>
+    <string name="kiosk_pin_title">PIN do Wallmount</string>
+    <string name="kiosk_pin_hint">Use 6 a 12 dígitos.</string>
+    <string name="kiosk_pin_repeat">Repita o PIN.</string>
+    <string name="kiosk_pin_mismatch">Os PINs precisam ser iguais.</string>
+    <string name="kiosk_pin_set">Definir PIN</string>
+    <string name="kiosk_pin_remove">Remover PIN</string>
+    <string name="kiosk_pin_saved">PIN salvo.</string>
+    <string name="kiosk_pin_removed">PIN removido.</string>
+    <string name="kiosk_pin_incorrect">PIN incorreto. Tente novamente.</string>
+    <string name="kiosk_pin_retry">Muitas tentativas. Aguarde %1$d s.</string>
+    <string name="kiosk_pin_storage_error">Não foi possível acessar o PIN local.</string>
+    <string name="kiosk_pin_recover">Recuperar</string>
+    <string name="kiosk_pin_recover_message">Desbloqueie o Android para remover o PIN local do Wallmount.</string>
+    <string name="kiosk_pin_require_device_lock">Configure um bloqueio de tela no Android para proteger a recuperação do PIN.</string>
+    <string name="kiosk_pin_screen">Fixar tela</string>
+    <string name="kiosk_unpin_screen">Desafixar tela</string>
+    <string name="kiosk_pin_screen_explanation">A fixação usa a tela fixada do Android. O sistema pode pedir confirmação. Use o gesto ou os botões indicados pelo Android para desafixar.</string>
+    <string name="kiosk_pin_vs_pinning">O PIN do Wallmount protege as ações do LiveDock. A fixação de tela é o bloqueio do próprio Android e pode ser encerrada pelo gesto do sistema.</string>
+    <string name="wallmount_pin_screen">Fixar tela ao ativar Wallmount</string>
+    <string name="kiosk_pinning_active">Fixação de tela: ativa</string>
+    <string name="kiosk_pinning_inactive">Fixação de tela: inativa</string>
+    <string name="kiosk_pinning_locked">Fixação de tela: modo gerenciado pelo dispositivo</string>
+    <string name="kiosk_unpin_failed">Não foi possível encerrar a fixação de tela. Use o gesto do Android.</string>
+    <string name="kiosk_pin_checking">Verificando PIN…</string>
+    <string name="kiosk_pin_saving">Salvando PIN…</string>
+    <string name="kiosk_already_pinned">A tela já está fixada pelo Android.</string>
+    <string name="kiosk_pin_unavailable">A fixação de tela está indisponível neste dispositivo.</string>
+    <string name="kiosk_unpin_first">Use os controles do Android para desafixar a tela antes de sair.</string>
     <string name="grid_settings_saved">Preferências da grade atualizadas.</string>
+
+
+    <string name="settings_version_hint">Versão instalada neste dispositivo</string>
+    <string name="settings_updates_subtitle">Verificar e instalar versões assinadas</string>
+    <string name="settings_help_subtitle">Protocolos, grade e monitor dedicado</string>
+    <string name="settings_about_subtitle">Versão, licença e repositório</string>
+    <string name="settings_technical_toggle">Informações técnicas</string>
+    <string name="settings_dedicated_intro">Ajustes aplicados quando o LiveDock abre em modo monitor dedicado.</string>
+    <string name="settings_wallmount_behavior">Ao ativar</string>
+    <string name="settings_protection">Proteção</string>
+    <string name="wallmount_pin_section">Proteção por PIN</string>
+    <string name="wallmount_pin_section_hint">O PIN protege controles, configurações, layout e saída do Wallmount.</string>
+    <string name="wallmount_pinning_section">Fixação de tela</string>
+    <string name="wallmount_unlock_label">Desbloqueio temporário</string>
+    <string name="wallmount_unlock_hint">Após o PIN correto, as ações protegidas ficam liberadas por este período. A autorização existe apenas em memória.</string>
+    <string name="wallmount_unlock_always">Sempre solicitar</string>
+    <string name="wallmount_unlock_30">30 segundos</string>
+    <string name="wallmount_unlock_60">1 minuto (padrão)</string>
+    <string name="wallmount_unlock_300">5 minutos</string>
+    <string name="wallmount_lock_controls">Bloquear controles agora</string>
+    <string name="wallmount_controls_locked">Controles bloqueados.</string>
+    <string name="update_status_no_reference">Nenhuma atualização publicada para este canal.</string>
+    <string name="help_title">Ajuda e dicas</string>
+    <string name="help_intro">Um guia rápido para configurar o monitoramento e entender o comportamento do aplicativo.</string>
+    <string name="help_protocol_title">Conexão de vídeo</string>
+    <string name="help_protocol_body">HTTPS é mais fácil de conectar e funciona melhor fora da rede local. RTSP prioriza menor atraso em redes locais confiáveis.</string>
+    <string name="help_protocol_action">Entenda as diferenças</string>
+    <string name="help_grid_title">Grade e rotação</string>
+    <string name="help_grid_body">Escolha o layout e a ordem das câmeras em Personalizar grade. A rotação troca de página ou câmera no intervalo definido; intervalos curtos podem ser menos adequados para HLS.</string>
+    <string name="help_dedicated_title">Monitor dedicado</string>
+    <string name="help_dedicated_body">O modo Wallmount restaura a seleção e o layout, mantém a tela ligada e pode bloquear interações acidentais. O PIN protege a saída do modo.</string>
+    <string name="help_updates_title">Atualizações</string>
+    <string name="help_updates_body">No modo gerenciado, o LiveDock baixa APKs por HTTPS autenticado e confere pacote, versão e assinatura antes de abrir o instalador do Android.</string>
+    <string name="help_privacy_title">Privacidade</string>
+    <string name="help_privacy_body">O aplicativo não envia telemetria nem publicidade. As credenciais das câmeras ficam no servidor e não são expostas ao cliente gerenciado.</string>
 
     <!-- Android updates -->
     <string name="update_title">Atualizações</string>
@@ -277,7 +395,7 @@
     <string name="update_later">Agora não</string>
     <string name="update_size">%1$s · Android %2$d+</string>
     <string name="update_size_bytes">%1$d bytes</string>
-    <string name="update_version_format">%1$s (%2$d)</string>
+    <string name="update_version_format">%1$s</string>
     <string name="update_progress_percent">%1$d%%</string>
     <string name="update_incompatible">Esta versão exige Android mais recente e não será baixada.</string>
     <string name="update_permission_required">Permita a instalação de aplicativos desta origem nas configurações do Android e volte para continuar.</string>
@@ -298,7 +416,7 @@
     <string name="about_license">Licença Apache 2.0</string>
     <string name="about_repository">Abrir repositório no GitHub</string>
     <string name="about_repository_url">https://github.com/vitorgfaustino/livedock</string>
-    <string name="about_repository_note">Endereço planejado; será ativado antes da publicação pública autorizada.</string>
+    <string name="about_repository_note">Código-fonte e documentação no repositório público do projeto.</string>
     <string name="about_close">Fechar</string>
     <string name="about_open_failed">Não foi possível abrir o navegador.</string>
 

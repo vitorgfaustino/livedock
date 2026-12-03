@@ -62,6 +62,9 @@ class CameraListActivity : AppCompatActivity() {
     private var rows: List<CameraRow> = emptyList()
     private var loadGeneration = 0
     private var gridOpening = false
+    private val gridPreferences by lazy {
+        GridPreferenceStore(SharedPreferencesGridBackend(getSharedPreferences(GRID_PREFERENCES_NAME, MODE_PRIVATE)))
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -109,7 +112,7 @@ class CameraListActivity : AppCompatActivity() {
         updatesButton.setOnClickListener {
             startActivity(Intent(this, UpdateActivity::class.java))
         }
-        findViewById<View>(R.id.about_link).setOnClickListener { AboutDialog.show(this) }
+        findViewById<View>(R.id.about_link).setOnClickListener { startActivity(android.content.Intent(this, AboutActivity::class.java)) }
     }
 
     override fun onResume() {
@@ -174,6 +177,7 @@ class CameraListActivity : AppCompatActivity() {
                     if (selectedIds.toList() != selection) persistSelection()
                     adapter.notifyDataSetChanged()
                     updateStatus()
+                    maybeAutoOpenWallmount()
                 }.onFailure {
                     setStatus(getString(R.string.camera_load_failed), error = true)
                 }
@@ -182,6 +186,7 @@ class CameraListActivity : AppCompatActivity() {
     }
 
     private fun updateStatus() {
+        val activeLimit = gridPreferences.load().activeLimit
         gridButton.isEnabled = !gridOpening && selectedIds.isNotEmpty()
         gridButton.text = if (selectedIds.isEmpty()) {
             getString(R.string.open_grid)
@@ -194,14 +199,26 @@ class CameraListActivity : AppCompatActivity() {
         }
         if (selectedIds.isEmpty()) {
             setStatus(getString(R.string.camera_list_hint), error = false)
-        } else if (selectedIds.size > MAX_SIMULTANEOUS_PLAYERS) {
-            setStatus(getString(R.string.camera_list_page_hint), error = false)
+        } else if (selectedIds.size > activeLimit) {
+            setStatus(getString(R.string.camera_list_page_hint, activeLimit), error = false)
         } else {
             setStatus(
                 getString(R.string.camera_list_status, rows.size, selectedIds.size),
                 error = false
             )
         }
+    }
+
+    private fun maybeAutoOpenWallmount() {
+        val preferences = gridPreferences.load()
+        if (!preferences.wallmount.enabled || !preferences.autoOpenAuthorizedSelection ||
+            intent.getBooleanExtra(EXTRA_STANDALONE, false) || !isTaskRoot ||
+            !AppLaunchState.canAttempt(taskId) || !lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)
+        ) return
+        AppLaunchState.consume(taskId)
+        val playableIds = rows.filter { it.camera.enabled && it.preferred?.enabled == true }.map { it.camera.id }.toSet()
+        val ids = selectedIds.filter { it in playableIds }
+        if (ids.isNotEmpty()) startGrid(ids)
     }
 
     private fun setStatus(message: String, error: Boolean) {
@@ -256,12 +273,15 @@ class CameraListActivity : AppCompatActivity() {
                     setStatus(getString(R.string.catalog_open_failed), error = true)
                     return@post
                 }
-                val intent = Intent(this, MultiActivity::class.java).apply {
-                    putExtra(MultiActivity.EXTRA_CAMERA_IDS, ids.map(UUID::toString).toTypedArray())
-                }
-                startActivity(intent)
+                startGrid(ids)
             }
         }
+    }
+
+    private fun startGrid(ids: List<UUID>) {
+        startActivity(Intent(this, MultiActivity::class.java).apply {
+            putExtra(MultiActivity.EXTRA_CAMERA_IDS, ids.map(UUID::toString).toTypedArray())
+        })
     }
 
     private fun openManaged() {

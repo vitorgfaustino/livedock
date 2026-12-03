@@ -65,13 +65,13 @@ func TestDeviceUpdateViewLabelsAndRevocation(t *testing.T) {
 	view := toDeviceUpdateView(model.DeviceSummary{Device: model.Device{
 		InstalledVersionCode: 4, InstalledVersionName: "1.4", AndroidVersion: "12", AndroidSDK: 34,
 	}}, recommended)
-	if view.UpdateStatusLabel != "desatualizado" || view.UpdateBadge != "warn" {
+	if view.InstalledLabel != "1.4" || view.InstalledVersionCode != 4 || view.UpdateStatusLabel != "Atualização disponível" || view.UpdateBadge != "warn" {
 		t.Fatalf("outdated label: %+v", view)
 	}
 	view = toDeviceUpdateView(model.DeviceSummary{Device: model.Device{
 		InstalledVersionCode: 5, InstalledVersionName: "1.5", AndroidVersion: "12", AndroidSDK: 34,
 	}}, recommended)
-	if view.UpdateStatusLabel != "atualizado" || view.UpdateBadge != "ok" {
+	if view.UpdateStatusLabel != "Atualizado" || view.UpdateBadge != "ok" {
 		t.Fatalf("updated label: %+v", view)
 	}
 	now := time.Now()
@@ -82,7 +82,7 @@ func TestDeviceUpdateViewLabelsAndRevocation(t *testing.T) {
 		t.Fatalf("revoked label: %+v", view)
 	}
 	view = toDeviceUpdateView(model.DeviceSummary{Device: model.Device{}}, nil)
-	if view.UpdateStatusLabel != "sem informação" || view.UpdateBadge != "neutral" {
+	if view.UpdateStatusLabel != "Versão não informada" || view.UpdateBadge != "neutral" {
 		t.Fatalf("unknown label: %+v", view)
 	}
 }

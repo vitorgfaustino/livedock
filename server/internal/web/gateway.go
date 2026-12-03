@@ -7,6 +7,7 @@ import (
 	"net/url"
 	"time"
 
+	"github.com/livedock/livedock/server/internal/database"
 	"github.com/livedock/livedock/server/internal/gateway"
 	"github.com/livedock/livedock/server/internal/security"
 )
@@ -26,10 +27,13 @@ type gatewayView struct {
 	RoutinePending  int
 	Oldest          time.Time
 	PendingAge      string
+	PendingMessage  string
 	PendingKnown    bool
 	APIURL          string
 	Ping            string
 	Watchdog        watchdogView
+	Protocols       database.MediaProtocols
+	ProtocolsKnown  bool
 }
 
 func (s *Server) gatewayView(ctx context.Context) gatewayView {
@@ -38,6 +42,7 @@ func (s *Server) gatewayView(ctx context.Context) gatewayView {
 	readCtx, cancel := context.WithTimeout(ctx, time.Second)
 	defer cancel()
 	counts, err := s.store.MediaRevocationCounts(readCtx)
+	protocols, protocolsErr := s.store.MediaProtocols(readCtx)
 	view := gatewayView{
 		Status:          status,
 		Control:         control,
@@ -53,6 +58,8 @@ func (s *Server) gatewayView(ctx context.Context) gatewayView {
 		PendingAge:      age(counts.OldestCritical),
 		PendingKnown:    err == nil,
 		Watchdog:        s.watchdogView(time.Now()),
+		Protocols:       protocols,
+		ProtocolsKnown:  protocolsErr == nil,
 	}
 	if u, parseErr := url.Parse(s.cfg.MediaMTXAPIURL); parseErr == nil {
 		view.APIURL = u.Scheme + "://" + u.Host
@@ -76,6 +83,18 @@ func (s *Server) gatewayView(ctx context.Context) gatewayView {
 	}
 	if view.Ping == "" && !control.CheckedAt.IsZero() && !control.Available {
 		view.Ping = "indisponível"
+	}
+	if counts.Critical > 0 {
+		view.PendingMessage = "O encerramento das sessões ainda não foi confirmado."
+		tolerance, err := time.ParseDuration(view.Watchdog.Tolerance)
+		if err == nil && !counts.OldestCritical.IsZero() && view.Watchdog.Available && view.Watchdog.State != "Estado desconhecido" {
+			elapsed := time.Since(counts.OldestCritical)
+			if elapsed < tolerance && control.Available {
+				view.PendingMessage += " A reconciliação seletiva continua dentro da tolerância do watchdog."
+			} else if elapsed >= tolerance && !view.Watchdog.ManualResume {
+				view.PendingMessage += " A pendência atingiu a tolerância do watchdog. Verifique o estado de contenção."
+			}
+		}
 	}
 	return view
 }

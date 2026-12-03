@@ -3,6 +3,7 @@ package web
 import (
 	"net/http"
 
+	"github.com/livedock/livedock/server/internal/database"
 	"github.com/livedock/livedock/server/internal/model"
 )
 
@@ -18,8 +19,9 @@ type monitorCamera struct {
 }
 
 type monitorData struct {
-	Cameras []monitorCamera
-	IsAdmin bool
+	Cameras   []monitorCamera
+	IsAdmin   bool
+	Protocols database.MediaProtocols
 }
 
 func (s *Server) handleMonitor(w http.ResponseWriter, r *http.Request) {
@@ -33,14 +35,18 @@ func (s *Server) handleMonitor(w http.ResponseWriter, r *http.Request) {
 		s.renderError(w, r, http.StatusInternalServerError, "Erro", "Não foi possível listar as câmeras.", "/")
 		return
 	}
+	protocols, err := s.store.MediaProtocols(r.Context())
+	if err != nil {
+		s.renderError(w, r, http.StatusServiceUnavailable, "Erro", "Política de reprodução indisponível.", "/")
+		return
+	}
 	data := pageData{
 		Title:     "Monitoramento",
 		User:      user,
 		CSRF:      session.CSRFToken,
 		BodyClass: "monitor-page",
 		Data: monitorData{
-			Cameras: cameras,
-			IsAdmin: user.Role == "admin",
+			Cameras: cameras, IsAdmin: user.Role == "admin", Protocols: protocols,
 		},
 	}
 	s.render(w, "monitor", data)
@@ -91,5 +97,10 @@ func (s *Server) apiMonitorCameras(w http.ResponseWriter, r *http.Request) {
 		writeAPIError(w, http.StatusInternalServerError, "internal_error", "Não foi possível listar as câmeras.")
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"cameras": cameras})
+	protocols, err := s.store.MediaProtocols(r.Context())
+	if err != nil {
+		writeAPIError(w, http.StatusServiceUnavailable, "protocols_unavailable", "Política de reprodução indisponível.")
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"cameras": cameras, "protocols": protocols})
 }

@@ -30,6 +30,7 @@ class CredentialInstrumentation : Instrumentation() {
                 "standalone" -> StandaloneInstrumentation(targetContext).exercise(result)
                 "managed" -> ManagedSessionInstrumentation(targetContext).exercise(result)
                 "updates" -> UpdateInstrumentation(targetContext).exercise(result)
+                "kiosk" -> KioskPinCryptoInstrumentation().exercise(result)
                 else -> exerciseStore(result)
             }
         }

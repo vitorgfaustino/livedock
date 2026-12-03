@@ -234,16 +234,32 @@ type MediaRevocationResult struct {
 // When a scope is pending, a MediaMTX ID authorized under the current revision
 // must not be kicked just because its transport allocated the ID earlier.
 func (s *Store) AdmitMediaRead(ctx context.Context, id string, user model.User, device *model.Device, camera model.Camera, path string) (bool, error) {
+	return s.admitMediaRead(ctx, id, user, device, camera, path, "", false)
+}
+
+func (s *Store) AdmitProtocolRead(ctx context.Context, id string, user model.User, device *model.Device, camera model.Camera, path, group string) (bool, error) {
+	return s.admitMediaRead(ctx, id, user, device, camera, path, group, device != nil && group == "hlssessions")
+}
+
+func (s *Store) admitMediaRead(ctx context.Context, id string, user model.User, device *model.Device, camera model.Camera, path, group string, deviceHLS bool) (bool, error) {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return false, err
 	}
 	defer tx.Rollback()
+	if group != "" {
+		if allowed, err := mediaProtocolAllowed(ctx, tx, group); err != nil || !allowed {
+			return false, err
+		}
+	}
 	subject, kind := strings.ToLower(user.Username), "account"
 	deviceID, hash := "", user.PasswordHash
 	if device != nil {
 		subject, kind = device.PlaybackUser, "device"
 		deviceID, hash = device.ID, device.PlaybackPasswordHash
+		if deviceHLS {
+			hash = device.APITokenHash
+		}
 	}
 	var allowed bool
 	err = tx.QueryRowContext(ctx, `SELECT EXISTS(
@@ -258,8 +274,10 @@ func (s *Store) AdmitMediaRead(ctx context.Context, id string, user model.User, 
           AND ((? = 'account' AND lower(u.username) = ? AND u.password_hash = ?) OR
             (? = 'device' AND EXISTS (SELECT 1 FROM devices d
                 WHERE d.id = ? AND d.user_id = u.id AND d.playback_user = ?
-                  AND d.playback_password_hash = ? AND d.revoked_at IS NULL AND d.playback_expires_at > unixepoch())))
-    )`, user.ID, camera.ID, path, kind, subject, hash, kind, deviceID, subject, hash).Scan(&allowed)
+                  AND d.revoked_at IS NULL AND (
+                    (? AND d.api_token_hash = ? AND d.api_expires_at > unixepoch()) OR
+                    (NOT ? AND d.playback_password_hash = ? AND d.playback_expires_at > unixepoch())))))
+    )`, user.ID, camera.ID, path, kind, subject, hash, kind, deviceID, subject, deviceHLS, hash, deviceHLS, hash).Scan(&allowed)
 	if err != nil || !allowed {
 		return false, err
 	}

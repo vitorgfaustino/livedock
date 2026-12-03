@@ -9,6 +9,20 @@
 <div id="gateway-status" hx-get="/gateway/status" hx-trigger="every 10s" hx-swap="innerHTML">{{template "gateway_status" .Data.Gateway}}</div>
 
 <section class="card">
+  <h2>Protocolos de reprodução</h2>
+  {{if .Data.Gateway.ProtocolsKnown}}
+  <form method="post" action="/gateway/protocols">
+    <input type="hidden" name="csrf_token" value="{{.CSRF}}">
+    <label class="check"><input type="checkbox" name="hls" {{if .Data.Gateway.Protocols.HLS}}checked{{end}}> Permitir HTTPS (HLS)</label>
+    <label class="check"><input type="checkbox" name="rtsp" {{if .Data.Gateway.Protocols.RTSP}}checked{{end}}> Permitir RTSP (TCP)</label>
+    <label class="check"><input type="checkbox" name="webrtc" {{if .Data.Gateway.Protocols.WebRTC}}checked{{end}}> Permitir WebRTC</label>
+    <p class="muted">Desativar um protocolo encerra as sessões correspondentes. Mantenha HLS ativo ou permita RTSP e WebRTC.</p>
+    <button class="button" type="submit">Salvar protocolos</button>
+  </form>
+  {{else}}<p class="error-text">Não foi possível consultar a política de protocolos.</p>{{end}}
+</section>
+
+<section class="card">
   <h2>Caminhos gerenciados</h2>
   <p class="muted">Somente caminhos com o prefixo técnico <code>livedock-</code> são reconciliados. Caminhos manuais não são removidos.</p>
   {{if .Data.Paths}}

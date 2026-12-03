@@ -436,6 +436,9 @@ def main() -> int:
     save_webp(resize_width(full, 800), WEB / "livedock-logo-full.webp")
     for size in (32, 192):
         save_png(rounded_icon(size, mark_ratio=0.9), WEB / f"favicon-{size}.png")
+    save_png(rounded_icon(512), WEB / "pwa-512.png")
+    # Keep the entire mark inside the maskable icon's 40%-radius safe zone.
+    save_png(rounded_icon(512, mark_ratio=0.55, rounded=False), WEB / "pwa-maskable-512.png")
     save_png(rounded_icon(180, mark_ratio=0.9, rounded=False), WEB / "apple-touch-icon.png")
     rounded_icon(256, mark_ratio=0.9).save(
         WEB / "favicon.ico",

@@ -50,6 +50,24 @@ rede e não exige conta em nuvem, telemetria ou transcodificação no servidor.
 mesmo perfil de 2 Mbps e não representa economia universal de banda. Os limites
 de conexão da própria câmera continuam valendo.
 
+### Protocolos na candidata BETA.2
+
+O LiveDock centraliza o acesso aos streams. Câmeras e NVRs podem ser origens
+diretas. go2rtc e Frigate são integrações opcionais. Visualizadores gerenciados
+acessam o gateway, sem precisar alcançar a VLAN das câmeras.
+
+- **APP Android por HTTPS/HLS:** usa apenas a porta HTTPS do Server, normalmente
+  `443/tcp`. É a opção para proxies HTTPS, VPNs e VLANs limitadas. Segmentos HLS
+  podem acrescentar latência.
+- **APP Android por RTSP/TCP:** usa HTTPS para gerenciar o catálogo e uma porta
+  TCP adicional, normalmente `8554/tcp`, para vídeo. RTSP convencional trafega
+  em texto claro. Use rede confiável ou VPN. O APP preserva RTSP como padrão.
+- **Web/PWA:** HLS usa HTTPS. WebRTC sinaliza por HTTPS e usa a porta ICE do
+  MediaMTX para mídia. O Android nativo oferece Wallmount e Kiosk básico.
+
+Consulte o [guia de proxy e portas](docs/web/REVERSE-PROXY.md) e a
+[operação do APP](docs/android/USAGE.md).
+
 ## Galeria
 
 <table>

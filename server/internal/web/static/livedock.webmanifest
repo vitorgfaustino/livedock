@@ -1,0 +1,17 @@
+{
+  "id": "/monitor",
+  "name": "LiveDock Web",
+  "short_name": "LiveDock",
+  "lang": "pt-BR",
+  "start_url": "/monitor",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "theme_color": "#0A0E11",
+  "background_color": "#0A0E11",
+  "icons": [
+    { "src": "/static/branding/favicon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/static/branding/pwa-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/static/branding/pwa-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

@@ -18,7 +18,37 @@ snapshot cleanup, migration tooling and historical evidence.
 
 ## [Unreleased]
 
-No changes since `0.1.0-beta.1`.
+### 0.1.0-beta.2 candidate
+
+- Added playback profiles of 2, 4, 6, 9 and 12 concurrent players and optional
+  page rotation to Web and Android. Existing installations default to six.
+- Made the Web monitor installable with local branding and optional Screen
+  Wake Lock. Authentication and playback remain online and same-origin.
+- Added managed native HLS over HTTPS and persisted playback protocol policy.
+- Added Android Wallmount, local PIN recovery through the Android screen
+  credential, and optional Android screen pinning. Android VersionCode is 5.
+- Simplified device version labels and clarified pending Gateway revocations.
+- Web/PWA drag-and-drop now swaps positions directly in either direction and
+  keeps the sidebar, grid, pagination, rotation and saved order aligned.
+- Added Web image-fit modes: full image by default, conservative automatic
+  crop and fill with an explicit edge-cropping warning.
+- Fixed fullscreen exit focus/selection cleanup and aligned all info icons.
+- Polished Android settings with selected-tab indicators, rotation shortcuts,
+  six-dot drag handles, dedicated Help/About pages, expandable technical
+  details and version labels without VersionCode in common views.
+- Fixed Wallmount PIN feedback and latency, made a correct PIN open the
+  requested action immediately, and added optional Android screen pinning when
+  Wallmount activates. Layout and orientation moved to their own grid menu,
+  leaving grid settings for monitoring preferences.
+- Made the Web playback section collapsible, replaced the protocol dropdown
+  with exclusive radio choices, and hid the rotation interval until rotation is
+  enabled.
+- Reworked Wallmount PIN verification to use a non-exportable Android Keystore
+  HMAC key, preserving and migrating existing PBKDF2 records. Added a
+  configurable in-memory unlock window (always, 30 s, 1 min, 5 min), manual
+  re-lock, and separate PIN/screen-pinning settings.
+- Consolidated private temporary-branch checks into PR CI and retained the
+  required integration and distribution checks.
 
 ## [0.1.0-beta.1] - 2026-12-01
 

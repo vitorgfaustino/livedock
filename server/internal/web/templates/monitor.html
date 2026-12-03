@@ -3,7 +3,6 @@
   <aside class="monitor-panel" id="monitor-panel" aria-label="Seleção de câmeras e layout">
     <div class="panel-head">
       <div>
-        <p class="eyebrow">LiveDock Web</p>
         <h1>Monitoramento</h1>
       </div>
       <button type="button" class="icon-button panel-close" id="panel-close" aria-label="Fechar painel de câmeras" title="Fechar painel">
@@ -24,7 +23,81 @@
           <button type="button" class="layout-option" data-layout="9" aria-pressed="false">9</button>
           <button type="button" class="layout-option" data-layout="12" aria-pressed="false">12</button>
         </div>
+        <button class="button small quiet-button icon-button-text" type="button" id="customize-grid">
+          <svg class="button-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path d="M4 7h10M4 12h7M4 17h10M17 5v6M14 8h6M17 13v6M14 16h6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+          Personalizar grade
+        </button>
+        <div class="grid-edit-actions" id="grid-edit-actions" hidden>
+          <button class="button small" type="button" id="grid-edit-save">Salvar alterações</button>
+          <button class="button small" type="button" id="grid-edit-cancel">Cancelar</button>
+          <button class="button small quiet-button" type="button" id="grid-edit-reset">Restaurar ordem padrão</button>
+        </div>
+        <p class="compact-note" id="grid-edit-note" hidden>Arraste as câmeras ou use as setas. A ordem vale para a grade e para a rotação.</p>
       </section>
+
+      <section class="panel-section pwa-install-section" id="pwa-install-section" hidden>
+        <button class="button small icon-button-text" type="button" id="pwa-install" hidden>
+          <svg class="button-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path d="M12 3v11M8 10l4 4 4-4M5 19h14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          Instalar LiveDock
+        </button>
+        <p class="hint" id="pwa-ios-hint" hidden>No Safari, abra Compartilhar e toque em Adicionar à Tela de Início.</p>
+      </section>
+
+      <details class="panel-advanced" id="playback-settings">
+        <summary>
+          <span id="playback-title">Reprodução</span>
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path>
+          </svg>
+        </summary>
+        <div class="advanced-body">
+          <div class="field-row">
+            <span class="field-label" id="protocol-label">Protocolo</span>
+            <details class="field-help">
+              <summary aria-label="Ajuda sobre protocolos"><svg class="field-help-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="6.2" r="1.7" fill="currentColor"/><path d="M12 10.2v7.6" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/></svg></summary>
+              <p>Automático prioriza WebRTC e usa HLS quando necessário. HLS passa pela conexão HTTPS; RTSP é indicado para redes locais confiáveis.</p>
+            </details>
+          </div>
+          <div class="protocol-options" id="protocol-options" role="radiogroup" aria-labelledby="protocol-label">
+            <label class="protocol-option">
+              <input type="radio" name="protocol" value="auto" checked>
+              <span><strong>Automático (recomendado)</strong><small>Escolhe WebRTC ou HLS automaticamente</small></span>
+            </label>
+            <label class="protocol-option">
+              <input type="radio" name="protocol" value="webrtc">
+              <span><strong>WebRTC</strong><small>Menor atraso em redes locais</small></span>
+            </label>
+            <label class="protocol-option">
+              <input type="radio" name="protocol" value="hls">
+              <span><strong>HLS</strong><small>Maior compatibilidade fora de casa</small></span>
+            </label>
+          </div>
+
+          <div class="field-row rotation-head">
+            <label class="check"><input type="checkbox" id="rotation-toggle"> Rotação automática</label>
+            <details class="field-help">
+              <summary aria-label="Ajuda sobre rotação automática"><svg class="field-help-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="6.2" r="1.7" fill="currentColor"/><path d="M12 10.2v7.6" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/></svg></summary>
+              <p>Troca de câmera ou página no intervalo escolhido. Intervalos muito curtos podem ser menos adequados para HLS por causa do buffering.</p>
+            </details>
+          </div>
+          <div class="rotation-controls" id="rotation-controls" hidden>
+            <label class="sr-only" for="rotation-input">Intervalo da rotação em segundos</label>
+            <input id="rotation-input" type="number" min="3" max="600" step="1" value="30" inputmode="numeric">
+            <span class="rotation-unit">segundos</span>
+            <div class="rotation-chips" role="group" aria-label="Intervalos rápidos">
+              <button type="button" class="chip" data-seconds="5">5s</button>
+              <button type="button" class="chip" data-seconds="15">15s</button>
+              <button type="button" class="chip" data-seconds="30">30s</button>
+              <button type="button" class="chip" data-seconds="60">60s</button>
+              <button type="button" class="chip" data-seconds="120">120s</button>
+            </div>
+          </div>
+        </div>
+      </details>
 
       <details class="panel-advanced" id="advanced-settings">
         <summary>
@@ -34,17 +107,42 @@
           </svg>
         </summary>
         <div class="advanced-body">
-          <label for="protocol-select">Protocolo</label>
-          <select id="protocol-select">
-            <option value="auto">Automático (WebRTC, depois HLS)</option>
-            <option value="webrtc">WebRTC</option>
-            <option value="hls">HLS</option>
+          <div class="field-row">
+            <label for="performance-select">Câmeras simultâneas</label>
+            <details class="field-help">
+              <summary aria-label="Ajuda sobre câmeras simultâneas"><svg class="field-help-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="6.2" r="1.7" fill="currentColor"/><path d="M12 10.2v7.6" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/></svg></summary>
+              <p>Limita quantas câmeras reproduzem ao mesmo tempo. No modo automático, o limite acompanha o layout. Um limite menor cria páginas adicionais.</p>
+            </details>
+          </div>
+          <select id="performance-select" aria-describedby="performance-hint">
+            <option value="0" selected>Automático (layout)</option>
+            <option value="2">Limitar a 2 câmeras</option>
+            <option value="4">Limitar a 4 câmeras</option>
+            <option value="6">Limitar a 6 câmeras</option>
+            <option value="9">Limitar a 9 câmeras</option>
+            <option value="12">Limitar a 12 câmeras</option>
           </select>
-          <p class="hint">WebRTC tem menor latência. HLS funciona quando a rede não permite ICE/UDP.</p>
+          <p class="compact-note" id="performance-hint" hidden></p>
           <label class="check"><input type="checkbox" id="indicators-toggle" checked> Mostrar indicadores de conexão</label>
-          <p class="hint">O quadro preserva a proporção da origem. Estatísticas mostra resolução, FPS e taxa.</p>
-          <p class="advanced-note"><strong>Privacidade</strong> Sem gravação, miniaturas ou persistência de imagens. Players encerram ao ocultar a aba ou sair do monitoramento.</p>
-          <p class="hint">A grade usa até 6 players ativos; páginas ocultas não iniciam conexões.</p>
+          <label class="check"><input type="checkbox" id="show-names-toggle" checked> Mostrar nomes das câmeras</label>
+          <div class="field-row">
+            <label for="fit-mode-select">Ajuste da imagem</label>
+            <details class="field-help">
+              <summary aria-label="Ajuda sobre ajuste da imagem"><svg class="field-help-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="6.2" r="1.7" fill="currentColor"/><path d="M12 10.2v7.6" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/></svg></summary>
+              <p>Imagem completa é o padrão: preserva todo o campo de visão e aceita faixas pretas. Automático só corta quando a diferença de proporção é pequena. Preencher ocupa o espaço e pode ocultar as bordas.</p>
+            </details>
+          </div>
+          <select id="fit-mode-select">
+            <option value="contain" selected>Imagem completa</option>
+            <option value="auto">Automático</option>
+            <option value="cover">Preencher</option>
+          </select>
+          <label class="check" id="wake-lock-row" hidden><input type="checkbox" id="wake-lock-toggle"> Manter a tela ligada</label>
+          <p class="hint" id="wake-lock-status" role="status" hidden></p>
+          <details class="inline-help">
+            <summary>Privacidade e desempenho</summary>
+            <p>Sem gravação, miniaturas ou persistência de imagens. A reprodução é encerrada ao ocultar a aba ou sair do monitoramento. A proporção da origem é preservada; use um limite menor se houver travamentos.</p>
+          </details>
         </div>
       </details>
 
@@ -147,7 +245,15 @@
 
     <p class="stage-alert" id="stage-alert" aria-hidden="true" hidden></p>
 
-    <div class="monitor-grid" id="monitor-grid" data-layout="2" data-csrf="{{.CSRF}}" data-user-id="{{.User.ID}}"></div>
+    <div class="grid-edit-banner" id="grid-edit-banner" hidden>
+      <div>
+        <strong>Personalizar grade</strong>
+        <span>Arraste as câmeras para organizar suas posições</span>
+      </div>
+      <span class="grid-edit-count" id="grid-edit-count">0 câmeras</span>
+    </div>
+
+    <div class="monitor-grid" id="monitor-grid" data-layout="2" data-csrf="{{.CSRF}}" data-user-id="{{.User.ID}}" data-allow-hls="{{.Data.Protocols.HLS}}" data-allow-webrtc="{{.Data.Protocols.WebRTC}}"></div>
 
     <button type="button" class="page-arrow page-prev" id="page-prev" aria-label="Página anterior" hidden>
       <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false">

@@ -3,6 +3,8 @@ package web
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
+	"image/png"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -137,6 +139,9 @@ func TestMonitorPageAuthorizationAndNoExternalAssets(t *testing.T) {
 	if !strings.Contains(text, "Sintética A") || !strings.Contains(text, "/static/monitor.js") {
 		t.Fatal("monitor page missing camera wiring")
 	}
+	if !strings.Contains(text, `rel="manifest" href="/static/livedock.webmanifest"`) {
+		t.Fatal("monitor page missing the app manifest")
+	}
 	// The footer intentionally links to the planned public repository. It is
 	// navigation, not a loaded asset; every other external URL remains rejected.
 	textWithoutRepositoryLink := strings.ReplaceAll(text,
@@ -153,6 +158,45 @@ func TestMonitorPageAuthorizationAndNoExternalAssets(t *testing.T) {
 	}
 	if resp.Header.Get("Cache-Control") == "" || !strings.Contains(resp.Header.Get("Cache-Control"), "no-store") {
 		t.Fatal("monitor page is cacheable")
+	}
+}
+
+func TestMonitorAppManifestAndIconsArePublic(t *testing.T) {
+	env := newTestEnv(t)
+	client := &http.Client{}
+	resp, body, _ := env.mediaRequest(t, client, http.MethodGet, "/static/livedock.webmanifest", "", "", nil)
+	if resp.StatusCode != http.StatusOK || resp.Header.Get("Content-Type") != "application/manifest+json" {
+		t.Fatalf("manifest: status %d and type %q", resp.StatusCode, resp.Header.Get("Content-Type"))
+	}
+	var manifest struct {
+		StartURL string `json:"start_url"`
+		Scope    string `json:"scope"`
+		Display  string `json:"display"`
+		Icons    []struct {
+			Src     string `json:"src"`
+			Sizes   string `json:"sizes"`
+			Purpose string `json:"purpose"`
+		} `json:"icons"`
+	}
+	if err := json.Unmarshal(body, &manifest); err != nil || manifest.StartURL != "/monitor" || manifest.Scope != "/" || manifest.Display != "standalone" {
+		t.Fatalf("invalid manifest launch configuration: %v", err)
+	}
+	wanted := map[string]bool{"any/192x192": false, "any/512x512": false, "maskable/512x512": false}
+	for _, icon := range manifest.Icons {
+		if !strings.HasPrefix(icon.Src, "/static/branding/") {
+			t.Fatalf("icon URL outside local branding assets: %q", icon.Src)
+		}
+		resp, body, _ := env.mediaRequest(t, client, http.MethodGet, icon.Src, "", "", nil)
+		config, err := png.DecodeConfig(bytes.NewReader(body))
+		if resp.StatusCode != http.StatusOK || err != nil || fmt.Sprintf("%dx%d", config.Width, config.Height) != icon.Sizes {
+			t.Fatalf("invalid icon %q: status %d, dimensions %v, err %v", icon.Src, resp.StatusCode, config, err)
+		}
+		wanted[icon.Purpose+"/"+icon.Sizes] = true
+	}
+	for icon, present := range wanted {
+		if !present {
+			t.Errorf("missing icon %s", icon)
+		}
 	}
 }
 

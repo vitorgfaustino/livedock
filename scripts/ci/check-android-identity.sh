@@ -27,6 +27,14 @@ done
 VERSION="$(sed -n 's/.*versionName = "\(.*\)"/\1/p' "$GRADLE" | head -1)"
 CODE="$(sed -n 's/.*versionCode = \([0-9]*\)/\1/p' "$GRADLE" | head -1)"
 [[ -n "$VERSION" && -n "$CODE" ]] || { echo "ERROR: cannot read version" >&2; exit 1; }
+# The debug variant may carry a distinct DEV build identity. It must not
+# change the official release version/name checked below.
+DEBUG_VERSION="$VERSION-debug"
+DEBUG_CODE="$CODE"
+OVERRIDE_NAME="$(sed -n 's/.*output.versionName.set("\([^"]*\)").*/\1/p' "$GRADLE" | head -1)"
+OVERRIDE_CODE="$(sed -n 's/.*output.versionCode.set(\([0-9]*\)).*/\1/p' "$GRADLE" | head -1)"
+[[ -n "$OVERRIDE_NAME" ]] && DEBUG_VERSION="$OVERRIDE_NAME"
+[[ -n "$OVERRIDE_CODE" ]] && DEBUG_CODE="$OVERRIDE_CODE"
 
 debug_badging="$("$BUILD_TOOLS/aapt" dump badging "$DEBUG_APK")"
 release_badging="$("$BUILD_TOOLS/aapt" dump badging "$RELEASE_APK")"
@@ -41,8 +49,8 @@ release_name="$(printf '%s\n' "$release_badging" | sed -n "s/^package: .* versio
 release_label="$(printf '%s\n' "$release_badging" | sed -n "s/^application-label:'\([^']*\)'.*/\1/p" | head -1)"
 
 [[ "$debug_package" == "app.livedock.android.debug" ]] || { echo "ERROR: debug package: $debug_package" >&2; exit 1; }
-[[ "$debug_code" == "$CODE" && "$debug_name" == "$VERSION-debug" ]] || { echo "ERROR: debug version identity" >&2; exit 1; }
-[[ "$debug_label" == "LiveDock Dev" ]] || { echo "ERROR: debug label: $debug_label" >&2; exit 1; }
+[[ "$debug_code" == "$DEBUG_CODE" && "$debug_name" == "$DEBUG_VERSION" ]] || { echo "ERROR: debug version identity" >&2; exit 1; }
+[[ "$debug_label" == "LiveDock DEV" ]] || { echo "ERROR: debug label: $debug_label" >&2; exit 1; }
 printf '%s\n' "$debug_badging" | grep -q '^application-debuggable' \
   || { echo "ERROR: debug APK is not debuggable" >&2; exit 1; }
 [[ "$release_package" == "app.livedock.android" ]] || { echo "ERROR: release package: $release_package" >&2; exit 1; }

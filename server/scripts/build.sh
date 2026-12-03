@@ -12,7 +12,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SERVER_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 REPO_ROOT="$(cd "$SERVER_ROOT/.." && pwd)"
 ARCH="${1:-amd64}"
-VERSION="${2:-0.1.0-beta.1}"
+VERSION="${2:-0.1.0-beta.2}"
 
 case "$ARCH" in
     amd64|arm64) ;;

@@ -15,7 +15,7 @@
   <p class="error-text">O controle de sessões de mídia está indisponível. Novas conexões continuam sujeitas às permissões, mas o encerramento de sessões existentes pode estar atrasado.</p>
   {{end}}
   {{if gt .CriticalPending 0}}
-  <p class="gateway-pending"><strong>Revogações críticas pendentes.</strong> Existem sessões cuja autorização foi revogada e cujo encerramento ainda não foi confirmado.</p>
+  <p class="gateway-pending"><strong>Revogações críticas pendentes.</strong> {{.PendingMessage}}</p>
   {{else if gt .RoutinePending 0}}
   <p class="muted">Há encerramentos de sessões Web ou dispositivos pendentes. Eles não acionam a contenção global.</p>
   {{else if not .PendingKnown}}

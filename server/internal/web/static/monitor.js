@@ -17,7 +17,26 @@
   const pagePrev = document.getElementById("page-prev");
   const pageNext = document.getElementById("page-next");
   const pageIndicator = document.getElementById("page-indicator");
-  const protocolSelect = document.getElementById("protocol-select");
+  const protocolInputs = [...document.querySelectorAll('input[name="protocol"]')];
+  const performanceSelect = document.getElementById("performance-select");
+  const performanceHint = document.getElementById("performance-hint");
+  const rotationToggle = document.getElementById("rotation-toggle");
+  const rotationInput = document.getElementById("rotation-input");
+  const rotationControls = document.getElementById("rotation-controls");
+  const rotationChips = Array.from(document.querySelectorAll("#rotation-controls .chip"));
+  const showNamesToggle = document.getElementById("show-names-toggle");
+  const fitModeSelect = document.getElementById("fit-mode-select");
+  const customizeGrid = document.getElementById("customize-grid");
+  const gridEditActions = document.getElementById("grid-edit-actions");
+  const gridEditSave = document.getElementById("grid-edit-save");
+  const gridEditCancel = document.getElementById("grid-edit-cancel");
+  const gridEditReset = document.getElementById("grid-edit-reset");
+  const gridEditNote = document.getElementById("grid-edit-note");
+  const gridEditBanner = document.getElementById("grid-edit-banner");
+  const gridEditCount = document.getElementById("grid-edit-count");
+  const wakeLockToggle = document.getElementById("wake-lock-toggle");
+  const wakeLockRow = document.getElementById("wake-lock-row");
+  const wakeLockStatus = document.getElementById("wake-lock-status");
   const volumeRange = document.getElementById("volume-range");
   const volumeToggle = document.getElementById("volume-toggle");
   const volumePanel = document.getElementById("volume-panel");
@@ -35,14 +54,21 @@
   const cameraBulkNote = document.getElementById("camera-bulk-note");
   const layoutButtons = Array.from(document.querySelectorAll(".layout-option"));
   const checkboxes = Array.from(document.querySelectorAll('input[data-camera-id]'));
+  const cameraChoices = document.getElementById("camera-choices");
   const selector = window.LiveDockSelector;
+  const orderOps = window.LiveDockOrder;
+  const fitOps = window.LiveDockFit;
 
   const csrf = grid.dataset.csrf;
   const userId = grid.dataset.userId;
-  const storageKey = `livedock.monitor.v1.${userId}`;
+  const storageKey = `livedock.monitor.v2.${userId}`;
+  const legacyStorageKey = `livedock.monitor.v1.${userId}`;
   const layouts = new Set([1, 2, 4, 6, 9, 12]);
   const protocols = new Set(["auto", "webrtc", "hls"]);
-  const WEB_ACTIVE_LIMIT = 6;
+  let allowedProtocols = { auto: true, hls: grid.dataset.allowHls !== "false", webrtc: grid.dataset.allowWebrtc !== "false" };
+  const performanceLimits = new Set([0, 2, 4, 6, 9, 12]);
+  const minRotation = 3;
+  const maxRotation = 600;
   const pagination = window.LiveDockPagination;
   const cameraMap = new Map();
 
@@ -65,11 +91,20 @@
     selected: [],
     stats: false,
     indicators: true,
+    showNames: true,
+    fitMode: "contain",
     volume: 0.7,
     page: 0,
+    activeLimit: 0,
+    rotationSeconds: 0,
+    rotationValue: 30,
+    keepScreenOn: false,
   };
+  let limitExplicit = false;
   try {
-    const saved = JSON.parse(localStorage.getItem(storageKey) || "null");
+    const saved = JSON.parse(
+      localStorage.getItem(storageKey) || localStorage.getItem(legacyStorageKey) || "null"
+    );
     if (saved && layouts.has(Number(saved.layout)) && protocols.has(saved.protocol) && Array.isArray(saved.selected)) {
       state.layout = Number(saved.layout);
       state.protocol = saved.protocol;
@@ -82,21 +117,47 @@
       }
       state.stats = saved.stats === true;
       state.indicators = saved.indicators !== false;
+      state.showNames = saved.showNames !== false;
+      if (["contain", "auto", "cover"].includes(saved.fitMode)) state.fitMode = saved.fitMode;
       state.volume = typeof saved.volume === "number" ? Math.min(1, Math.max(0, saved.volume)) : 0.7;
       state.page = Number.isInteger(saved.page) && saved.page >= 0 ? saved.page : 0;
+      // v1 always persisted the old fixed default (6). Only an explicit v2
+      // choice is treated as a manual limit; v1 migrates to automatic.
+      limitExplicit = saved.limitExplicit === true && performanceLimits.has(Number(saved.activeLimit));
+      state.activeLimit = limitExplicit ? Number(saved.activeLimit) : 0;
+      const rotation = Number(saved.rotationSeconds);
+      if (Number.isFinite(rotation) && rotation >= minRotation && rotation <= maxRotation) {
+        state.rotationSeconds = rotation;
+        state.rotationValue = rotation;
+      }
+      const rotationValue = Number(saved.rotationValue);
+      if (Number.isFinite(rotationValue) && rotationValue >= minRotation && rotationValue <= maxRotation) {
+        state.rotationValue = rotationValue;
+      }
+      state.keepScreenOn = saved.keepScreenOn === true;
     }
   } catch (_) {
     // Private browsing or a corrupt value: use defaults.
   }
   state.page = pagination.clampPage(
     state.page,
-    pagination.pageCount(state.selected.length, state.layout, WEB_ACTIVE_LIMIT)
+    pagination.pageCount(state.selected.length, state.layout, state.activeLimit)
   );
 
   const tiles = new Map();
   const players = new Map();
   const liveState = new Map();
-  let visibilityPaused = false;
+  const pendingStarts = new Set();
+  let startTimer = 0;
+  let rotationTimer = 0;
+  let pageActivatedAt = performance.now();
+  let pageLiveAt = 0;
+  let pageKey = "";
+  let editingGrid = false;
+  let editSnapshot = [];
+  let screenLock = null;
+  let requestingScreenLock = false;
+  let visibilityPaused = document.hidden;
   let pollFailures = 0;
   let pollTimer = 0;
   let polling = false;
@@ -111,7 +172,10 @@
 
   function persist() {
     try {
-      localStorage.setItem(storageKey, JSON.stringify(state));
+      localStorage.setItem(storageKey, JSON.stringify({
+        ...state,
+        limitExplicit,
+      }));
     } catch (_) {
       // Persistence is optional; recording stays off.
     }
@@ -152,11 +216,11 @@
   }
 
   function pageSize() {
-    return pagination.pageSize(state.layout, WEB_ACTIVE_LIMIT);
+    return pagination.pageSize(state.layout, state.activeLimit);
   }
 
   function pageCount() {
-    return pagination.pageCount(state.selected.length, state.layout, WEB_ACTIVE_LIMIT);
+    return pagination.pageCount(state.selected.length, state.layout, state.activeLimit);
   }
 
   function clampPage() {
@@ -164,7 +228,7 @@
   }
 
   function currentPageCameras() {
-    return pagination.pageCameras(state.selected, state.layout, WEB_ACTIVE_LIMIT, state.page)
+    return pagination.pageCameras(state.selected, state.layout, state.activeLimit, state.page)
       .map((id) => cameraMap.get(id))
       .filter(Boolean);
   }
@@ -191,9 +255,10 @@
     let live = 0;
     for (const value of liveState.values()) if (value === "live") live++;
     const protocol = state.protocol === "auto" ? "Automático" : state.protocol === "webrtc" ? "WebRTC" : "HLS";
+    const limit = state.activeLimit ? ` · limite ${state.activeLimit}` : "";
     setStatus(
       `${live}/${currentPageCameras().length} ao vivo · layout ${state.layout} · ` +
-      `${state.page + 1}/${pageCount()} · ${protocol}`
+      `${state.page + 1}/${pageCount()} · ${protocol}${limit}`
     );
   }
 
@@ -202,6 +267,7 @@
   }
 
   function updatePageControls() {
+    scheduleRotation();
     if (!pagePrev || !pageNext || !pageIndicator) return;
     const count = pageCount();
     const visible = count > 1 && !grid.classList.contains("is-maximized") && !pipCameraId;
@@ -214,6 +280,75 @@
     pageIndicator.textContent = `${state.page + 1} de ${count}`;
   }
 
+  function rotationPaused() {
+    return !state.rotationSeconds || document.hidden || monitorStopped || playbackSuspended || pipCameraId ||
+      editingGrid || panel?.classList.contains("is-open") ||
+      grid.classList.contains("is-maximized") || pageCount() < 2;
+  }
+
+  function scheduleRotation() {
+    clearTimeout(rotationTimer);
+    rotationTimer = 0;
+    if (rotationPaused()) return;
+    rotationTimer = setTimeout(rotationTick, 250);
+  }
+
+  function rotationTick() {
+    rotationTimer = 0;
+    if (rotationPaused()) return;
+    const now = performance.now();
+    const cameras = currentPageCameras();
+    const live = cameras.some((camera) => liveState.get(camera.id) === "live");
+    if (live && !pageLiveAt) pageLiveAt = now;
+    const interval = Math.max(minRotation, Math.min(maxRotation, state.rotationSeconds)) * 1000;
+    if (live && now - pageLiveAt < interval) {
+      rotationTimer = setTimeout(rotationTick, Math.min(1000, interval - (now - pageLiveAt)));
+      return;
+    }
+    if (!live && now - pageActivatedAt < 8000) {
+      rotationTimer = setTimeout(rotationTick, 1000);
+      return;
+    }
+    const next = pagination.nextPlayablePage(state.selected, state.layout, state.activeLimit, state.page,
+      (id) => cameraMap.get(id)?.enabled && !deniedCameras.has(id));
+    if (next === null || next === state.page) {
+      rotationTimer = setTimeout(rotationTick, 1000);
+      return;
+    }
+    state.page = next;
+    pageActivatedAt = now;
+    pageLiveAt = 0;
+    persist();
+    render();
+    updateStageStatus();
+  }
+
+  function setPerformanceLimit(limit) {
+    if (!performanceLimits.has(limit) || limit === state.activeLimit) return;
+    const anchor = pipCameraId || grid.querySelector(".camera-tile.is-maximized")?.dataset.cameraId || currentPageCameras()[0]?.id;
+    state.activeLimit = limit;
+    limitExplicit = limit > 0;
+    state.page = pagination.pageForCamera(state.selected, anchor, state.layout, limit);
+    persist();
+    render();
+    updatePerformanceHint();
+  }
+
+  function updatePerformanceHint() {
+    if (!performanceHint) return;
+    if (!state.activeLimit) {
+      performanceHint.hidden = true;
+      performanceHint.textContent = "";
+      return;
+    }
+    const size = pageSize();
+    const pages = pageCount();
+    performanceHint.hidden = false;
+    performanceHint.textContent = state.layout > size
+      ? `Limite manual de ${size} câmeras por página; o layout ${state.layout} usa ${pages} páginas.`
+      : `Limite manual de ${size} câmeras simultâneas.`;
+  }
+
   function changePage(delta) {
     if (grid.classList.contains("is-maximized") || pipCameraId) return;
     const count = pageCount();
@@ -224,6 +359,8 @@
     if (now - lastPageChangeAt < 350) return;
     lastPageChangeAt = now;
     state.page = target;
+    pageActivatedAt = now;
+    pageLiveAt = 0;
     persist();
     render();
     updateStageStatus();
@@ -239,7 +376,7 @@
         state.selected,
         firstVisible,
         layout,
-        WEB_ACTIVE_LIMIT
+        state.activeLimit
       );
     }
     clampPage();
@@ -258,9 +395,9 @@
   }
 
   function setProtocol(protocol) {
-    if (!protocols.has(protocol)) return;
+    if (!protocols.has(protocol) || !allowedProtocols[protocol] || protocol === state.protocol) return;
     state.protocol = protocol;
-    protocolSelect.value = protocol;
+    for (const input of protocolInputs) input.checked = input.value === protocol;
     persist();
     for (const player of players.values()) player.restart();
     updateStageStatus();
@@ -271,6 +408,53 @@
     if (indicatorsToggle) indicatorsToggle.checked = enabled;
     grid.classList.toggle("hide-indicators", !enabled);
     persist();
+  }
+
+  function setShowNames(enabled) {
+    state.showNames = enabled;
+    if (showNamesToggle) showNamesToggle.checked = enabled;
+    grid.classList.toggle("hide-names", !enabled);
+    persist();
+  }
+
+  function applyFitToTile(tile, video) {
+    if (!tile || !video) return;
+    const containerAspect = tile.clientWidth / Math.max(1, tile.clientHeight);
+    const videoAspect = video.videoWidth && video.videoHeight ? video.videoWidth / video.videoHeight : 0;
+    video.style.objectFit = fitOps.resolve(state.fitMode, containerAspect, videoAspect);
+  }
+
+  function applyFitMode() {
+    for (const entry of tiles.values()) applyFitToTile(entry.tile, entry.video);
+  }
+
+  function setFitMode(mode) {
+    if (!["contain", "auto", "cover"].includes(mode)) return;
+    state.fitMode = mode;
+    if (fitModeSelect) fitModeSelect.value = mode;
+    applyFitMode();
+    persist();
+  }
+
+  function setRotation(enabled, value) {
+    const parsed = Math.round(Number(value));
+    const seconds = Number.isFinite(parsed) ? Math.max(minRotation, Math.min(maxRotation, parsed)) : 30;
+    state.rotationValue = seconds;
+    state.rotationSeconds = enabled ? seconds : 0;
+    if (rotationToggle) rotationToggle.checked = enabled;
+    if (rotationInput) rotationInput.value = String(seconds);
+    for (const chip of rotationChips) {
+      chip.setAttribute("aria-pressed", String(enabled && Number(chip.dataset.seconds) === seconds));
+    }
+    if (rotationControls) {
+      rotationControls.hidden = !enabled;
+      rotationControls.classList.toggle("is-disabled", !enabled);
+      rotationControls.querySelectorAll("input,button").forEach((element) => {
+        element.disabled = !enabled;
+      });
+    }
+    persist();
+    scheduleRotation();
   }
 
   function setStats(enabled) {
@@ -372,6 +556,7 @@
       }
     }
     updateSelectorSummary();
+    if (editingGrid) renderCameraOrder();
   }
 
   function applyCameraFilter() {
@@ -456,7 +641,204 @@
     persist();
     render();
     setStatus("Seleção limpa.");
+    renderCameraOrder();
   }
+
+  function cameraLabel(id) {
+    return checkboxes.find((box) => box.value === id)?.closest(".camera-choice") || null;
+  }
+
+  function renderCameraOrder() {
+    if (!cameraChoices) return;
+    const catalog = checkboxes.map((box) => box.value);
+    const order = editingGrid
+      ? [...state.selected, ...catalog.filter((id) => !state.selected.includes(id))]
+      : catalog;
+    for (const id of order) {
+      const label = cameraLabel(id);
+      if (label) cameraChoices.append(label);
+    }
+    for (const box of checkboxes) {
+      const label = box.closest(".camera-choice");
+      if (!label) continue;
+      const selected = state.selected.includes(box.value);
+      label.draggable = editingGrid && selected;
+      label.classList.toggle("is-editing", editingGrid && selected);
+      const oldHandle = label.querySelector(".camera-drag-handle");
+      if (oldHandle) oldHandle.remove();
+      const old = label.querySelector(".camera-order-controls");
+      if (old) old.remove();
+      if (!editingGrid || !selected) continue;
+      const handle = document.createElement("span");
+      handle.className = "camera-drag-handle";
+      handle.setAttribute("aria-hidden", "true");
+      handle.innerHTML = '<svg viewBox="0 0 24 24"><circle cx="8" cy="6" r="1.5"/><circle cx="16" cy="6" r="1.5"/><circle cx="8" cy="12" r="1.5"/><circle cx="16" cy="12" r="1.5"/><circle cx="8" cy="18" r="1.5"/><circle cx="16" cy="18" r="1.5"/></svg>';
+      label.prepend(handle);
+      const controls = document.createElement("span");
+      controls.className = "camera-order-controls";
+      const up = document.createElement("button");
+      up.type = "button";
+      up.textContent = "↑";
+      up.setAttribute("aria-label", `Mover ${box.dataset.cameraName || "câmera"} para cima`);
+      up.disabled = state.selected.indexOf(box.value) === 0;
+      up.addEventListener("click", (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        moveGridCamera(box.value, -1);
+      });
+      const down = document.createElement("button");
+      down.type = "button";
+      down.textContent = "↓";
+      down.setAttribute("aria-label", `Mover ${box.dataset.cameraName || "câmera"} para baixo`);
+      down.disabled = state.selected.indexOf(box.value) === state.selected.length - 1;
+      down.addEventListener("click", (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        moveGridCamera(box.value, 1);
+      });
+      controls.append(up, down);
+      label.append(controls);
+    }
+  }
+
+  function moveGridCamera(id, delta) {
+    const index = state.selected.indexOf(id);
+    const target = index + delta;
+    if (index < 0 || target < 0 || target >= state.selected.length) return;
+    state.selected = orderOps.move(state.selected, id, delta);
+    renderCameraOrder();
+    syncCameraSelection();
+    updateEditUi();
+  }
+
+  function dropGridCamera(sourceId, targetId) {
+    if (sourceId === targetId) return;
+    state.selected = orderOps.swap(state.selected, sourceId, targetId);
+    renderCameraOrder();
+    reorderCurrentTiles();
+    syncCameraSelection();
+    updateEditUi();
+  }
+
+  function enterGridEdit() {
+    if (editingGrid) return;
+    editSnapshot = [...state.selected];
+    editingGrid = true;
+    if (customizeGrid) customizeGrid.hidden = true;
+    if (gridEditActions) gridEditActions.hidden = false;
+    if (gridEditNote) gridEditNote.hidden = false;
+    renderCameraOrder();
+    updateEditUi();
+    scheduleRotation();
+    setStatus("Modo de personalização. Arraste ou use as setas para reordenar.");
+  }
+
+  function leaveGridEdit(save) {
+    if (!editingGrid) return;
+    const anchor = currentPageCameras()[0]?.id;
+    if (!save) state.selected = [...editSnapshot];
+    editingGrid = false;
+    editSnapshot = [];
+    if (customizeGrid) customizeGrid.hidden = false;
+    if (gridEditActions) gridEditActions.hidden = true;
+    if (gridEditNote) gridEditNote.hidden = true;
+    renderCameraOrder();
+    syncCameraSelection();
+    updateEditUi();
+    if (save) {
+      if (anchor) {
+        state.page = pagination.pageForCamera(state.selected, anchor, state.layout, state.activeLimit);
+      }
+      clampPage();
+      persist();
+      render();
+      setStatus("Ordem da grade salva.");
+    } else {
+      render();
+      setStatus("Personalização cancelada.");
+    }
+    scheduleRotation();
+  }
+
+  function resetGridOrder() {
+    const catalog = checkboxes.map((box) => box.value);
+    state.selected = catalog.filter((id) => state.selected.includes(id));
+    renderCameraOrder();
+    syncCameraSelection();
+    updateEditUi();
+  }
+
+  function updateEditUi() {
+    grid.classList.toggle("is-editing-grid", editingGrid);
+    if (gridEditBanner) gridEditBanner.hidden = !editingGrid;
+    if (gridEditCount) gridEditCount.textContent = `${state.selected.length} câmeras`;
+    for (const [id, entry] of tiles) {
+      const position = state.selected.indexOf(id) + 1;
+      if (entry.positionBadge) entry.positionBadge.textContent = position > 0 ? String(position) : "";
+      entry.tile.draggable = editingGrid;
+      entry.maximize.disabled = editingGrid;
+      entry.pip.disabled = editingGrid;
+      entry.profile.disabled = editingGrid;
+      entry.audio.disabled = editingGrid || entry.audio.disabled;
+    }
+    if (!editingGrid) {
+      updateProfileControls();
+      for (const player of players.values()) player.updateAudioControls();
+    }
+  }
+
+  function reorderCurrentTiles() {
+    const order = new Map(currentPageCameras().map((camera, index) => [camera.id, index]));
+    const ordered = [...tiles.values()].sort((a, b) =>
+      (order.get(a.tile.dataset.cameraId) ?? 999) - (order.get(b.tile.dataset.cameraId) ?? 999));
+    for (const entry of ordered) grid.append(entry.tile);
+    updateEditUi();
+  }
+
+  function moveTileOnPage(sourceId, targetId) {
+    if (!editingGrid || sourceId === targetId) return;
+    const pageIds = new Set(currentPageCameras().map((camera) => camera.id));
+    if (!pageIds.has(sourceId) || !pageIds.has(targetId)) return;
+    state.selected = orderOps.swap(state.selected, sourceId, targetId);
+    renderCameraOrder();
+    reorderCurrentTiles();
+    syncCameraSelection();
+    updateEditUi();
+  }
+
+  grid.addEventListener("dragstart", (event) => {
+    if (!editingGrid) return;
+    const tile = event.target.closest?.(".camera-tile");
+    if (!tile) return;
+    event.dataTransfer.setData("text/plain", tile.dataset.cameraId);
+    event.dataTransfer.effectAllowed = "move";
+    tile.classList.add("is-moving");
+  });
+  grid.addEventListener("dragover", (event) => {
+    if (!editingGrid) return;
+    const tile = event.target.closest?.(".camera-tile");
+    if (!tile) return;
+    event.preventDefault();
+    event.dataTransfer.dropEffect = "move";
+    for (const entry of tiles.values()) entry.tile.classList.toggle("is-drop-target", entry.tile === tile);
+  });
+  grid.addEventListener("dragleave", (event) => {
+    const tile = event.target.closest?.(".camera-tile");
+    if (tile) tile.classList.remove("is-drop-target");
+  });
+  grid.addEventListener("drop", (event) => {
+    if (!editingGrid) return;
+    const tile = event.target.closest?.(".camera-tile");
+    if (!tile) return;
+    event.preventDefault();
+    const source = event.dataTransfer.getData("text/plain");
+    const target = tile.dataset.cameraId;
+    for (const entry of tiles.values()) entry.tile.classList.remove("is-drop-target", "is-moving");
+    if (source && target) moveTileOnPage(source, target);
+  });
+  grid.addEventListener("dragend", () => {
+    for (const entry of tiles.values()) entry.tile.classList.remove("is-drop-target", "is-moving");
+  });
 
   function createTile(camera) {
     const tile = document.createElement("article");
@@ -495,7 +877,10 @@
     const protocolBadge = document.createElement("span");
     protocolBadge.className = "tile-badge";
     protocolBadge.textContent = state.protocol === "hls" ? "HLS" : state.protocol === "webrtc" ? "WebRTC" : "Auto";
-    badges.append(stateBadge, protocolBadge);
+    const positionBadge = document.createElement("span");
+    positionBadge.className = "tile-position";
+    positionBadge.setAttribute("aria-label", "Posição na grade");
+    badges.append(positionBadge, stateBadge, protocolBadge);
     top.append(name, badges);
 
     const controls = document.createElement("div");
@@ -587,10 +972,15 @@
     const stateLayer = document.createElement("div");
     stateLayer.className = "tile-state";
     stateLayer.dataset.kind = "loading";
+    const editHandle = document.createElement("span");
+    editHandle.className = "tile-edit-handle";
+    editHandle.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="6" r="1.5"/><circle cx="16" cy="6" r="1.5"/><circle cx="8" cy="12" r="1.5"/><circle cx="16" cy="12" r="1.5"/><circle cx="8" cy="18" r="1.5"/><circle cx="16" cy="18" r="1.5"/></svg> Arrastar';
+    editHandle.setAttribute("aria-hidden", "true");
 
-    tile.append(video, shade, top, controls, stats, stateLayer, dot);
+    video.addEventListener("loadedmetadata", () => applyFitToTile(tile, video));
+    tile.append(video, shade, top, controls, stats, stateLayer, dot, editHandle);
     return {
-      tile, video, stateLayer, stateBadge, dot, protocolBadge,
+      tile, video, stateLayer, stateBadge, dot, protocolBadge, positionBadge,
       profile, maximize, pip, audio, audioNote, stats,
     };
   }
@@ -598,6 +988,13 @@
   function render() {
     syncCameraSelection();
     const pageCameras = currentPageCameras();
+    const nextPageKey = `${state.layout}|${state.page}|${pageCameras.map((camera) => camera.id).join(",")}`;
+    if (nextPageKey !== pageKey) {
+      pageKey = nextPageKey;
+      pageActivatedAt = performance.now();
+      pageLiveAt = 0;
+    }
+    grid.classList.toggle("hide-names", !state.showNames);
     const wanted = new Set(pageCameras.map((camera) => camera.id));
     for (const [id, entry] of tiles) {
       if (!wanted.has(id)) {
@@ -625,7 +1022,11 @@
     observeTiles();
     updatePageControls();
     updateProfileControls();
+    updatePerformanceHint();
+    applyFitMode();
+    updateEditUi();
     updateStageStatus();
+    syncWakeLock();
   }
 
   function setTileState(entry, kind, title, message, actions) {
@@ -908,15 +1309,18 @@
         return;
       }
       let protocol = state.protocol;
-      if (protocol === "auto") protocol = this.lockedHLS || !window.RTCPeerConnection ? "hls" : "webrtc";
-      if (this.audioHLS) protocol = "hls";
+      if (protocol === "auto") {
+        const preferHLS = this.lockedHLS || !window.RTCPeerConnection || !allowedProtocols.webrtc;
+        protocol = preferHLS && allowedProtocols.hls ? "hls" : "webrtc";
+      }
+      if (this.audioHLS && allowedProtocols.hls) protocol = "hls";
       if (protocol === "webrtc" && !window.RTCPeerConnection) {
         this.stopTransport(true);
         markState(this.camera.id, "error");
-        setTileState(this.entry, "error", "WebRTC não suportado", "Este navegador não oferece WebRTC. Selecione HLS.", [{
+        setTileState(this.entry, "error", "WebRTC não suportado", "Este navegador não oferece WebRTC.", allowedProtocols.hls ? [{
           label: "Usar HLS",
           run: () => { this.lockedHLS = true; this.connect(); },
-        }]);
+        }] : []);
         return;
       }
       this.entry.protocolBadge.textContent = protocol === "hls" ? "HLS" : "WebRTC";
@@ -1078,7 +1482,7 @@
         this.deny("Acesso negado ou câmera removida. O fallback não contorna autorização.");
         return;
       }
-      if (state.protocol === "auto" && !this.lockedHLS) {
+      if (state.protocol === "auto" && allowedProtocols.hls && !this.lockedHLS) {
         this.lockedHLS = true;
         this.attempts = 0;
         this.stopTransport(true);
@@ -1132,7 +1536,7 @@
           }
         },
       }];
-      if (allowHLS && state.protocol !== "hls") {
+      if (allowHLS && allowedProtocols.hls && state.protocol !== "hls") {
         actions.unshift({
           label: "Usar HLS",
           run: () => {
@@ -1306,6 +1710,10 @@
       if (!this.active || !this.currentProtocol) return;
       this.entry.stateLayer.hidden = true;
       markState(this.camera.id, "live");
+      if (!pageLiveAt && currentPageCameras().some((camera) => camera.id === this.camera.id)) {
+        pageLiveAt = performance.now();
+        scheduleRotation();
+      }
       this.detectAudio();
       if (this.audioWanted) this.enableAudioIfAvailable();
       clearTimeout(this.liveTimer);
@@ -1342,7 +1750,7 @@
       const note = this.entry.audioNote;
       if (!this.hasAudio) {
         const probing = this.audioProbeTimer !== 0;
-        const canTry = !probing && !this.audioAttemptedHLS && this.active &&
+        const canTry = allowedProtocols.hls && !probing && !this.audioAttemptedHLS && this.active &&
           (this.currentProtocol === "webrtc" ||
             (this.streamRole === "sub" && this.camera.mainPath && this.camera.mainPath !== this.path));
         const audioState = probing ? "probing" : canTry ? "hls" : "unavailable";
@@ -1373,7 +1781,7 @@
     }
 
     tryAudio() {
-      if (!this.active) return;
+      if (!this.active || !allowedProtocols.hls) return;
       this.audioWanted = true;
       this.audioAttemptedHLS = true;
       this.audioHLS = true;
@@ -1446,6 +1854,7 @@
   }
 
   function stopPlayer(cameraId, release) {
+    pendingStarts.delete(cameraId);
     const player = players.get(cameraId);
     if (player) {
       player.stop(release);
@@ -1472,6 +1881,7 @@
   }
 
   function toggleAudio(cameraId) {
+    if (editingGrid) return;
     const player = players.get(cameraId);
     if (!player) return;
     if (audioCameraId === cameraId && player.audioWanted) {
@@ -1502,6 +1912,7 @@
   }
 
   async function togglePip(cameraId) {
+    if (editingGrid) return;
     if (document.pictureInPictureElement) {
       try { await document.exitPictureInPicture(); } catch (_) {}
       return;
@@ -1521,6 +1932,7 @@
   }
 
   function toggleProfile(cameraId) {
+    if (editingGrid) return;
     const player = players.get(cameraId);
     if (!player) return;
     player.fallbackTried = false;
@@ -1561,6 +1973,7 @@
   }
 
   function toggleMaximize(cameraId) {
+    if (editingGrid) return;
     if (pipCameraId) {
       setStatus("Saia do Picture-in-Picture para alterar a grade.", { alert: true });
       return;
@@ -1636,25 +2049,46 @@
     for (const camera of currentPageCameras()) {
       if (players.has(camera.id)) continue;
       const entry = tiles.get(camera.id);
-      if (entry) players.set(camera.id, new TilePlayer(camera, entry));
+      if (entry && tileEligible(camera.id, entry)) players.set(camera.id, new TilePlayer(camera, entry));
     }
+  }
+
+  function tileEligible(id, entry) {
+    return (!pipCameraId || pipCameraId === id) &&
+      (!grid.classList.contains("is-maximized") || entry.tile.classList.contains("is-maximized"));
+  }
+
+  function queueStart(id) {
+    const player = players.get(id);
+    if (!player || player.active || !player.canPlay() || visibilityPaused) return;
+    pendingStarts.add(id);
+    if (!startTimer) startTimer = setTimeout(startNextTile, 0);
+  }
+
+  function startNextTile() {
+    startTimer = 0;
+    for (const id of pendingStarts) {
+      pendingStarts.delete(id);
+      const entry = tiles.get(id);
+      if (!entry || !tileEligible(id, entry) || !isOnScreen(entry.tile)) continue;
+      players.get(id)?.start();
+      break;
+    }
+    if (pendingStarts.size) startTimer = setTimeout(startNextTile, 120);
   }
 
   function startVisibleTiles() {
     if (visibilityPaused) return;
     ensurePlayers();
     for (const [id, entry] of tiles) {
-      if (!isOnScreen(entry.tile)) continue;
-      const player = players.get(id);
-      if (player) player.start();
+      if (tileEligible(id, entry) && isOnScreen(entry.tile)) queueStart(id);
     }
   }
 
   const observer = "IntersectionObserver" in window ? new IntersectionObserver((entries) => {
     for (const entry of entries) {
       if (!entry.isIntersecting || visibilityPaused) continue;
-      const player = players.get(entry.target.dataset.cameraId);
-      if (player) player.start();
+      queueStart(entry.target.dataset.cameraId);
     }
   }, { root: stage, rootMargin: "160px" }) : null;
 
@@ -1667,6 +2101,9 @@
   }
 
   function stopAll(release) {
+    clearTimeout(startTimer);
+    startTimer = 0;
+    pendingStarts.clear();
     for (const id of Array.from(players.keys())) stopPlayer(id, release);
     for (const [id, entry] of tiles) {
       entry.stateLayer.hidden = true;
@@ -1677,9 +2114,52 @@
   function shutdown(release) {
     monitorStopped = true;
     clearInterval(pollTimer);
+    clearTimeout(rotationTimer);
     pipCameraId = "";
     audioCameraId = "";
     stopAll(release);
+    syncWakeLock();
+  }
+
+  function wantsWakeLock() {
+    return state.keepScreenOn && state.selected.length > 0 && !document.hidden && !monitorStopped && !playbackSuspended;
+  }
+
+  async function syncWakeLock() {
+    if (!wakeLockToggle || !navigator.wakeLock) return;
+    if (!wantsWakeLock()) {
+      wakeLockStatus.hidden = true;
+      const lock = screenLock;
+      screenLock = null;
+      if (lock) await lock.release().catch(() => {});
+      return;
+    }
+    if (screenLock || requestingScreenLock) return;
+    requestingScreenLock = true;
+    try {
+      const lock = await navigator.wakeLock.request("screen");
+      if (!wantsWakeLock()) {
+        await lock.release();
+        return;
+      }
+      screenLock = lock;
+      wakeLockStatus.hidden = true;
+      lock.addEventListener("release", () => {
+        if (screenLock !== lock) return;
+        screenLock = null;
+        if (wantsWakeLock()) {
+          wakeLockStatus.textContent = "O sistema liberou o bloqueio de tela.";
+          wakeLockStatus.hidden = false;
+        }
+      });
+    } catch (_) {
+      if (wantsWakeLock()) {
+        wakeLockStatus.textContent = "O navegador não conseguiu manter a tela ligada.";
+        wakeLockStatus.hidden = false;
+      }
+    } finally {
+      requestingScreenLock = false;
+    }
   }
 
   function panelFocusable() {
@@ -1693,6 +2173,7 @@
     closeVolume({ restoreFocus: false });
     document.dispatchEvent(new CustomEvent("livedock:offcanvas-open", { detail: { source: "panel" } }));
     panel.classList.add("is-open");
+    scheduleRotation();
     panelToggle.setAttribute("aria-expanded", "true");
     updatePanelToggleLabel();
     if (panelBackdrop) panelBackdrop.hidden = false;
@@ -1705,6 +2186,7 @@
     const settings = options || {};
     if (!panel || !panel.classList.contains("is-open")) return;
     panel.classList.remove("is-open");
+    scheduleRotation();
     panelToggle.setAttribute("aria-expanded", "false");
     updatePanelToggleLabel();
     if (panelBackdrop) panelBackdrop.hidden = true;
@@ -1756,7 +2238,17 @@
     for (const button of layoutButtons) {
       button.setAttribute("aria-pressed", String(Number(button.dataset.layout) === state.layout));
     }
-    protocolSelect.value = state.protocol;
+    syncProtocolOptions();
+    if (performanceSelect) performanceSelect.value = String(state.activeLimit);
+    updatePerformanceHint();
+    setRotation(state.rotationSeconds > 0, state.rotationSeconds || state.rotationValue);
+    if (showNamesToggle) showNamesToggle.checked = state.showNames;
+    if (fitModeSelect) fitModeSelect.value = state.fitMode;
+    grid.classList.toggle("hide-names", !state.showNames);
+    if (wakeLockToggle && navigator.wakeLock) {
+      wakeLockRow.hidden = false;
+      wakeLockToggle.checked = state.keepScreenOn;
+    }
     updateVolumeVisual();
     if (statsButton) {
       statsButton.setAttribute("aria-pressed", String(state.stats));
@@ -1772,12 +2264,48 @@
     updatePageControls();
   }
 
+  function syncProtocolOptions() {
+    if (!allowedProtocols[state.protocol]) state.protocol = "auto";
+    for (const input of protocolInputs) {
+      input.checked = input.value === state.protocol;
+      input.disabled = !allowedProtocols[input.value];
+      input.closest(".protocol-option")?.classList.toggle("is-disabled", input.disabled);
+    }
+  }
+
   for (const button of layoutButtons) {
     button.addEventListener("click", () => setLayout(Number(button.dataset.layout), true));
   }
   if (pagePrev) pagePrev.addEventListener("click", () => changePage(-1));
   if (pageNext) pageNext.addEventListener("click", () => changePage(1));
-  protocolSelect.addEventListener("change", () => setProtocol(protocolSelect.value));
+  for (const input of protocolInputs) {
+    input.addEventListener("change", () => {
+      if (input.checked) setProtocol(input.value);
+    });
+  }
+  performanceSelect?.addEventListener("change", () => setPerformanceLimit(Number(performanceSelect.value)));
+  rotationToggle?.addEventListener("change", () => {
+    setRotation(rotationToggle.checked, rotationInput?.value || state.rotationValue);
+  });
+  rotationInput?.addEventListener("change", () => {
+    setRotation(state.rotationSeconds > 0, rotationInput.value);
+  });
+  for (const chip of rotationChips) {
+    chip.addEventListener("click", () => {
+      setRotation(true, chip.dataset.seconds);
+    });
+  }
+  showNamesToggle?.addEventListener("change", () => setShowNames(showNamesToggle.checked));
+  fitModeSelect?.addEventListener("change", () => setFitMode(fitModeSelect.value));
+  customizeGrid?.addEventListener("click", enterGridEdit);
+  gridEditSave?.addEventListener("click", () => leaveGridEdit(true));
+  gridEditCancel?.addEventListener("click", () => leaveGridEdit(false));
+  gridEditReset?.addEventListener("click", resetGridOrder);
+  wakeLockToggle?.addEventListener("change", () => {
+    state.keepScreenOn = wakeLockToggle.checked;
+    persist();
+    syncWakeLock();
+  });
   if (statsButton) statsButton.addEventListener("click", () => setStats(!state.stats));
   if (indicatorsToggle) {
     indicatorsToggle.addEventListener("change", () => setIndicators(indicatorsToggle.checked));
@@ -1793,6 +2321,35 @@
   }
   for (const box of checkboxes) {
     box.addEventListener("change", () => selectCamera(box.value, box.checked));
+    const label = box.closest(".camera-choice");
+    if (!label) continue;
+    label.addEventListener("dragstart", (event) => {
+      if (!editingGrid || !state.selected.includes(box.value)) {
+        event.preventDefault();
+        return;
+      }
+      event.dataTransfer.setData("text/plain", box.value);
+      event.dataTransfer.effectAllowed = "move";
+      label.classList.add("is-dragging");
+    });
+    label.addEventListener("dragend", () => {
+      label.classList.remove("is-dragging");
+      for (const other of checkboxes) other.closest(".camera-choice")?.classList.remove("is-drop-target");
+    });
+    label.addEventListener("dragover", (event) => {
+      if (!editingGrid || !state.selected.includes(box.value)) return;
+      event.preventDefault();
+      event.dataTransfer.dropEffect = "move";
+      label.classList.add("is-drop-target");
+    });
+    label.addEventListener("dragleave", () => label.classList.remove("is-drop-target"));
+    label.addEventListener("drop", (event) => {
+      if (!editingGrid) return;
+      event.preventDefault();
+      label.classList.remove("is-drop-target");
+      const source = event.dataTransfer.getData("text/plain");
+      if (source) dropGridCamera(source, box.value);
+    });
   }
   if (cameraSearch) cameraSearch.addEventListener("input", applyCameraFilter);
   if (selectAllButton) selectAllButton.addEventListener("click", selectAllCameras);
@@ -1841,6 +2398,7 @@
   });
 
   window.addEventListener("resize", () => {
+    applyFitMode();
     if (!window.matchMedia("(max-width: 900px)").matches) {
       closePanel({ restoreFocus: false });
       closeVolume({ restoreFocus: false });
@@ -1902,11 +2460,29 @@
     fullscreenButton.title = active ? "Sair da tela cheia" : "Entrar em tela cheia";
   }
 
+  function clearStageSelection() {
+    const selection = window.getSelection ? window.getSelection() : null;
+    if (!selection || selection.isCollapsed || selection.rangeCount === 0) return;
+    // Leaving fullscreen must not retain a page-wide highlight.
+    selection.removeAllRanges();
+  }
+
+  function settleFullscreenExit() {
+    // Chrome can keep the stage focused and page text selected after leaving
+    // fullscreen, which highlights the whole interface. Clear the selection
+    // and hand focus back to the fullscreen control.
+    clearStageSelection();
+    if (document.activeElement === stage) {
+      (fullscreenButton || panelToggle)?.focus({ preventScroll: true });
+    }
+  }
+
   function leaveFullscreen() {
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
     document.body.classList.remove("monitor-immersive");
     hideControls();
     updateFullscreenLabel();
+    settleFullscreenExit();
   }
 
   if (fullscreenButton) {
@@ -1931,6 +2507,7 @@
         revealControls();
       } else {
         hideControls();
+        settleFullscreenExit();
       }
     });
   }
@@ -2003,8 +2580,13 @@
       poll();
       setTimeout(startVisibleTiles, 250);
     }
+    scheduleRotation();
+    syncWakeLock();
   });
   window.addEventListener("pagehide", () => shutdown(true));
+  window.addEventListener("pageshow", (event) => {
+    if (event.persisted) window.location.reload();
+  });
 
   async function poll() {
     if (document.hidden || monitorStopped || polling) return;
@@ -2021,6 +2603,8 @@
     if (pollFailures >= 2) {
       playbackSuspended = true;
       stopAll(true);
+      scheduleRotation();
+      syncWakeLock();
       setStatus("Server indisponível. Reprodução encerrada por segurança.", { alert: true, monitor: true });
     } else {
       setStatus("Não foi possível confirmar a sessão. Tentando novamente.", { alert: true });
@@ -2069,6 +2653,14 @@
     pollFailures = 0;
     playbackSuspended = false;
     const allowed = new Map(payload.cameras.map((camera) => [camera.id, camera]));
+    const media = payload.protocols;
+    if (media && (media.hls !== allowedProtocols.hls || media.webrtc !== allowedProtocols.webrtc)) {
+      allowedProtocols = { auto: true, hls: media.hls === true, webrtc: media.webrtc === true };
+      syncProtocolOptions();
+      stopAll(true);
+      deniedCameras.clear();
+      startVisibleTiles();
+    }
     let changed = false;
     for (const box of checkboxes) {
       const camera = allowed.get(box.value);
@@ -2102,15 +2694,23 @@
     syncCameraSelection();
     for (const id of [...state.selected]) {
       const camera = cameraMap.get(id);
+      if (!allowed.has(id)) {
+        state.selected = state.selected.filter((selectedId) => selectedId !== id);
+        stopPlayer(id, true);
+        changed = true;
+        continue;
+      }
       if (!camera || !camera.enabled) {
         const player = players.get(id);
-        if (player) player.showUnavailable(allowed.has(id) ? "Câmera desativada pelo administrador." : "Acesso removido.");
+        if (player) player.showUnavailable("Câmera desativada pelo administrador.");
         changed = true;
       }
     }
     if (changed || recovered) {
       updateEmpty();
       startVisibleTiles();
+      scheduleRotation();
+      syncWakeLock();
     }
     updateStageStatus();
   }
@@ -2119,6 +2719,7 @@
   updateFullscreenLabel();
   applyCameraFilter();
   syncCameraSelection();
+  renderCameraOrder();
   render();
   startVisibleTiles();
   pollTimer = setInterval(poll, 20000);

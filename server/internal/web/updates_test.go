@@ -265,8 +265,8 @@ func TestAndroidUpdateUploadPublishDownloadWithdrawAndRevoke(t *testing.T) {
 		t.Fatalf("status report failed: %d %s", resp.StatusCode, data)
 	}
 	resp, page = env.raw(t, env.admin, http.MethodGet, "/devices", nil, "")
-	if resp.StatusCode != http.StatusOK || !strings.Contains(string(page), "0.1.0-alpha.2 (2)") ||
-		!strings.Contains(string(page), "desatualizado") {
+	if resp.StatusCode != http.StatusOK || !strings.Contains(string(page), `title="VersionCode 2">0.1.0-alpha.2</span>`) ||
+		!strings.Contains(string(page), "Atualização disponível") {
 		t.Fatalf("device inventory not rendered: %d", resp.StatusCode)
 	}
 

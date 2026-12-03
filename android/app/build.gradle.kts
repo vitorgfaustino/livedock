@@ -11,8 +11,8 @@ android {
         applicationId = "app.livedock.android"
         minSdk = 31
         targetSdk = 34
-        versionCode = 4
-        versionName = "0.1.0-beta.1"
+        versionCode = 5
+        versionName = "0.1.0-beta.2"
         testInstrumentationRunner = "app.livedock.android.CredentialInstrumentation"
     }
 
@@ -51,5 +51,16 @@ dependencies {
     implementation("androidx.appcompat:appcompat:1.7.0")
     implementation("androidx.media3:media3-exoplayer:1.8.0")
     implementation("androidx.media3:media3-exoplayer-rtsp:1.8.0")
+    implementation("androidx.media3:media3-exoplayer-hls:1.8.0")
     testImplementation("junit:junit:4.13.2")
+}
+
+
+androidComponents {
+    onVariants(selector().withBuildType("debug")) { variant ->
+        variant.outputs.forEach { output ->
+            output.versionCode.set(6)
+            output.versionName.set("0.1.0-beta.2-dev.1")
+        }
+    }
 }

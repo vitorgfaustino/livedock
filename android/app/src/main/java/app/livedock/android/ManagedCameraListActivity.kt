@@ -33,6 +33,8 @@ import app.livedock.android.managed.ManagedException
 import app.livedock.android.managed.ManagedInputException
 import app.livedock.android.managed.ManagedOfflineException
 import app.livedock.android.managed.ManagedRepository
+import app.livedock.android.managed.ManagedTransport
+import app.livedock.android.managed.ManagedProtocols
 import app.livedock.android.managed.ManagedServer
 import app.livedock.android.managed.ManagedSession
 import app.livedock.android.updates.UPDATE_CHECK_INTERVAL_MS
@@ -48,6 +50,9 @@ class ManagedCameraListActivity : AppCompatActivity() {
         private const val MENU_STANDALONE = 2
         private const val MENU_ABOUT = 3
         private const val MENU_UPDATES = 4
+        private const val MENU_TRANSPORT = 5
+        private const val MENU_SETTINGS = 6
+        private const val REQUEST_SETTINGS = 31
         private const val SYNC_INTERVAL_MS = 60_000L
     }
 
@@ -78,8 +83,9 @@ class ManagedCameraListActivity : AppCompatActivity() {
     private val gridPreferences by lazy {
         GridPreferenceStore(
             SharedPreferencesGridBackend(getSharedPreferences(GRID_PREFERENCES_NAME, MODE_PRIVATE))
-        ).load()
+        )
     }
+    private lateinit var kioskPin: KioskPin
     private val adapter = ManagedAdapter()
 
     private var session: ManagedSession? = null
@@ -126,6 +132,7 @@ class ManagedCameraListActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        kioskPin = KioskPin(this)
         window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         setContentView(R.layout.activity_managed_cameras)
 
@@ -175,7 +182,7 @@ class ManagedCameraListActivity : AppCompatActivity() {
             showServerMenu()
         }
         findViewById<View>(R.id.managed_about_link).setOnClickListener {
-            AboutDialog.show(this)
+            startActivity(android.content.Intent(this, AboutActivity::class.java))
         }
         connectButton.setOnClickListener { connect() }
         updateButton.setOnClickListener { sync(showCached = true) }
@@ -372,7 +379,7 @@ class ManagedCameraListActivity : AppCompatActivity() {
             adapter.notifyDataSetChanged()
             updateSelectionUi()
         }
-        if (!gridPreferences.autoOpenGrid || resolved.isEmpty()) {
+        if (!gridPreferences.load().autoOpenAuthorizedSelection || resolved.isEmpty()) {
             cancelAutoOpen()
             return
         }
@@ -504,16 +511,76 @@ class ManagedCameraListActivity : AppCompatActivity() {
         popup.menu.add(0, MENU_DISCONNECT, 1, R.string.managed_disconnect)
         popup.menu.add(0, MENU_STANDALONE, 2, R.string.managed_back_standalone)
         popup.menu.add(0, MENU_ABOUT, 3, R.string.about_title)
+        popup.menu.add(0, MENU_SETTINGS, 4, R.string.settings_title)
         popup.setOnMenuItemClickListener { item ->
             when (item.itemId) {
                 MENU_UPDATES -> startActivity(Intent(this, UpdateActivity::class.java))
-                MENU_DISCONNECT -> confirmDisconnect()
+                MENU_DISCONNECT -> {
+                    if (gridPreferences.load().wallmount.enabled) kioskPin.authorize(::confirmDisconnect, unlockWindowSeconds = gridPreferences.load().wallmount.unlockSeconds)
+                    else confirmDisconnect()
+                }
                 MENU_STANDALONE -> openStandalone()
-                MENU_ABOUT -> AboutDialog.show(this)
+                MENU_ABOUT -> startActivity(android.content.Intent(this, AboutActivity::class.java))
+                MENU_SETTINGS -> openSettings()
             }
             true
         }
         popup.show()
+    }
+
+    private fun openSettings() {
+        val active = catalog?.activeById().orEmpty()
+        val ids = selectedIds.filter { active.containsKey(it) }
+        val cameras = catalog?.cameras.orEmpty()
+        startActivityForResult(
+            Intent(this, SettingsActivity::class.java)
+                .putExtra(SettingsActivity.EXTRA_ALL_IDS, cameras.map { it.id }.toTypedArray())
+                .putExtra(SettingsActivity.EXTRA_ALL_NAMES, cameras.map { it.name }.toTypedArray())
+                .putExtra(SettingsActivity.EXTRA_SELECTED, ids.toTypedArray())
+                .putExtra(SettingsActivity.EXTRA_ALLOW_HLS, catalog?.protocols?.hls ?: true)
+                .putExtra(SettingsActivity.EXTRA_ALLOW_RTSP, catalog?.protocols?.rtsp ?: true)
+                .putExtra(SettingsActivity.EXTRA_SERVER, session?.serverBase.orEmpty()),
+            REQUEST_SETTINGS
+        )
+    }
+
+    @Deprecated("Compatibilidade com Android 12")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == REQUEST_SETTINGS && resultCode == RESULT_OK) {
+            selectedIds = linkedSetOf<String>().apply {
+                addAll(data?.getStringArrayExtra(SettingsActivity.EXTRA_SELECTED).orEmpty())
+            }
+            repository.saveSelection(selectedIds.toList())
+            updateSelectionUi()
+            adapter.notifyDataSetChanged()
+        }
+    }
+
+    private fun showTransportSettings() {
+        val options = ManagedTransport.entries
+        val protocols = catalog?.protocols ?: ManagedProtocols()
+        val labels = options.map { transport ->
+            val label = getString(when (transport) {
+                ManagedTransport.HLS -> R.string.managed_transport_hls
+                ManagedTransport.RTSP -> R.string.managed_transport_rtsp
+            })
+            if (protocols.allows(transport)) label else getString(R.string.managed_transport_disabled, label)
+        }.toTypedArray()
+        var selection = options.indexOf(ManagedTransport.load(this))
+        AlertDialog.Builder(this)
+            .setTitle(R.string.managed_transport_title)
+            .setSingleChoiceItems(labels, selection) { _, which -> selection = which }
+            .setNegativeButton(R.string.camera_form_cancel, null)
+            .setNeutralButton(R.string.managed_transport_info) { _, _ ->
+                startActivity(android.content.Intent(this, ProtocolHelpActivity::class.java))
+            }
+            .setPositiveButton(R.string.grid_settings_apply) { _, _ ->
+                val selected = options[selection]
+                if (protocols.allows(selected)) ManagedTransport.save(this, selected)
+                else Toast.makeText(this, R.string.managed_protocol_unavailable, Toast.LENGTH_LONG).show()
+            }
+            .show()
     }
 
     private fun confirmDisconnect() {

@@ -158,6 +158,7 @@ func (s *Server) Routes() http.Handler {
 	mux.HandleFunc("GET /my-cameras", s.handleMyCameras)
 	mux.HandleFunc("GET /monitor", s.handleMonitor)
 	mux.HandleFunc("GET /media/hls/{path}/{rest...}", s.handleHLS)
+	mux.HandleFunc("GET /api/v1/devices/media/hls/{path}/{rest...}", s.handleDeviceHLS)
 	mux.HandleFunc("POST /media/whep/{path}", s.handleWHEPStart)
 	mux.HandleFunc("PATCH /media/whep/{path}/{session}", s.handleWHEPUpdate)
 	mux.HandleFunc("DELETE /media/whep/{path}/{session}", s.handleWHEPDelete)
@@ -186,6 +187,7 @@ func (s *Server) Routes() http.Handler {
 
 	mux.HandleFunc("GET /gateway", s.handleGateway)
 	mux.HandleFunc("GET /gateway/status", s.handleGatewayStatus)
+	mux.HandleFunc("POST /gateway/protocols", s.handleMediaProtocols)
 	mux.HandleFunc("GET /logs", s.handleLogs)
 
 	mux.HandleFunc("GET /updates", s.handleUpdates)
@@ -269,6 +271,9 @@ func (s *Server) loadTemplates() error {
 func (s *Server) staticHandler() http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "public, max-age=3600")
+		if r.URL.Path == "/static/livedock.webmanifest" {
+			w.Header().Set("Content-Type", "application/manifest+json")
+		}
 		s.static.ServeHTTP(w, r)
 	})
 }

@@ -7,7 +7,11 @@ internal class ManagedRepository(
     private val store: ManagedSessionStorage,
     private val clock: () -> Long = System::currentTimeMillis
 ) {
-    constructor(context: Context) : this(ManagedApi(APP_VERSION), ManagedSessionStore(context))
+    @Suppress("DEPRECATION")
+    constructor(context: Context) : this(
+        ManagedApi(context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty()),
+        ManagedSessionStore(context)
+    )
 
     fun loadSession(): ManagedSession? = store.loadSession()
 
@@ -111,6 +115,15 @@ internal class ManagedRepository(
         runCatching { ensureAccess(session, force = false, clearOnFailure = false) }.getOrNull()
     }
 
+    fun sessionForMedia(original: ManagedSession): ManagedSession = synchronized(lock) {
+        val current = store.loadSession()
+            ?: throw ManagedAuthException("not_connected", "Conecte-se ao servidor.")
+        if (ManagedSelectionScope.of(original) != ManagedSelectionScope.of(current)) {
+            throw ManagedAuthException("not_connected", "A sessão de mídia mudou.")
+        }
+        ensureAccess(current, force = false)
+    }
+
     fun loadSelection(): List<String> {
         val session = store.loadSession() ?: return emptyList()
         return store.loadSelection(ManagedSelectionScope.of(session))
@@ -141,7 +154,6 @@ internal class ManagedRepository(
     }
 
     private companion object {
-        const val APP_VERSION = "0.1.0-beta.1"
         val RETRYABLE_TOKEN_CODES = setOf("token_expired", "unauthorized", "invalid_token")
         val lock = Any()
     }

@@ -49,6 +49,55 @@ class GridPreferencesTest {
         assertTrue(preferences.startFullscreen)
         assertEquals(GridFitMode.FIT, preferences.fitMode)
         assertTrue(preferences.autoOpenGrid)
+        assertEquals(6, preferences.activeLimit)
+        assertEquals(0, preferences.rotationSeconds)
+        assertFalse(preferences.wallmount.enabled)
+        assertFalse(preferences.wallmount.pinScreen)
+        assertEquals(60, preferences.wallmount.unlockSeconds)
+    }
+
+    @Test
+    fun wallmountRestoresOnlyWhenBothLaunchChoicesPermitIt() {
+        val backend = MemoryBackend()
+        val store = GridPreferenceStore(backend)
+        val preferences = GridPreferences(
+            activeLimit = 12,
+            rotationSeconds = 30,
+            wallmount = WallmountPreferences(enabled = true, restoreSelection = false, restoreLayout = false)
+        )
+        store.save(preferences)
+        assertEquals(preferences, store.load())
+        assertFalse(store.load().autoOpenAuthorizedSelection)
+        backend.putInt("grid_active_limit", 10)
+        backend.putInt("grid_rotation_seconds", 1)
+        assertEquals(6, store.load().activeLimit)
+        assertEquals(0, store.load().rotationSeconds)
+        store.save(preferences.copy(wallmount = preferences.wallmount.copy(restoreSelection = true)))
+        assertTrue(store.load().autoOpenAuthorizedSelection)
+        store.save(store.load().copy(autoOpenGrid = false))
+        assertFalse(store.load().autoOpenAuthorizedSelection)
+    }
+
+    @Test
+    fun screenPinningPreferenceIsOptionalAndPersisted() {
+        val backend = MemoryBackend()
+        val store = GridPreferenceStore(backend)
+        store.save(GridPreferences(wallmount = WallmountPreferences(enabled = true, pinScreen = true)))
+        assertTrue(store.load().wallmount.pinScreen)
+        store.save(store.load().copy(wallmount = store.load().wallmount.copy(pinScreen = false)))
+        assertFalse(store.load().wallmount.pinScreen)
+    }
+
+    @Test
+    fun unlockWindowIsOptionalAndValidated() {
+        val backend = MemoryBackend()
+        val store = GridPreferenceStore(backend)
+        store.save(GridPreferences(wallmount = WallmountPreferences(enabled = true, unlockSeconds = 300)))
+        assertEquals(300, store.load().wallmount.unlockSeconds)
+        backend.putInt("wallmount_unlock_seconds", 17)
+        assertEquals(60, store.load().wallmount.unlockSeconds)
+        store.save(store.load().copy(wallmount = store.load().wallmount.copy(unlockSeconds = 0)))
+        assertEquals(0, store.load().wallmount.unlockSeconds)
     }
 
     @Test

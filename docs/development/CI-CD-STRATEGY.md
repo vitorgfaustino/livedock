@@ -23,7 +23,7 @@ activated.
 
 | Workflow | Trigger | Purpose |
 |---|---|---|
-| `ci.yml` | pull request / push | develop, agent, feature, fix, main and distribution-candidate CI; tests, lint, static analysis, secret scan and Compose validation |
+| `ci.yml` | pull request / protected-ref push / manual | PRs targeting `develop`, and pushes to `develop`, `main` and release refs; tests, lint, static analysis, secret scan and Compose validation |
 | `candidate-native.yml` | manual | Server + Android candidate from an authorized distribution attempt, without Docker |
 | `candidate.yml` | manual | full candidate from an authorized distribution attempt, including Docker images |
 | `publish-release.yml` | manual, protected environment | validate and publish an approved GitHub Release |
@@ -31,6 +31,12 @@ activated.
 
 The `.gitea/` copies are an optional self-hosted mirror. They are not required
 for contributors and must not be treated as the public release source.
+
+Temporary branches use PR CI for both the initial submission and subsequent
+commits. An on-demand run is available before opening a PR. Documentation-only
+changes still pass the same jobs because they are distributed and can affect
+release policy, installation and the secret scan. The required check names
+and permissions stay the same.
 
 ## 3. Security boundaries
 
@@ -74,6 +80,11 @@ profile explicitly so a missing component is not silently reclassified.
 7. Verify the manifest and every artifact with the offline verifier.
 8. Run the disposable Ed25519 signing/promotion tests.
 9. Upload the unsigned candidate artifact with a 14-day retention.
+
+For a native-only release, execute `candidate-native.yml` once per immutable
+attempt. Reuse that artifact, its provenance and its SBOMs through offline
+signing, promotion and verification. Run the full profile only for an approved
+container deliverable.
 
 The candidate artifact is not a release. It must not be installed as an official
 package.

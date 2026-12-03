@@ -31,6 +31,18 @@ an administrator to resume it.
 | Unavailable/unknown | No recent watchdog status. Do not treat supervision as working. |
 | Invalid state | Missing/corrupt/foreign state; MediaMTX start is blocked by the guard. |
 
+Administrative revocation, camera permission removal and permanent managed
+disconnect retire access and can create critical scopes. Web logout or expiry,
+Web grant cleanup and managed playback credential rotation create routine
+scopes. Pagination and MAIN/SUB changes act on player sessions.
+
+The Control API probe runs every five seconds. The reconciler requires two
+clean scans and a minimum 15-second settling interval before removing a pending
+scope. A reachable Control API and a critical pending scope can coexist during
+this interval. Pending scopes retain their age across an outage. The watchdog
+uses the configured tolerance, 30 seconds by default, and requires manual
+resume after confirmed containment.
+
 ## Configuration
 
 The installed unit sets these values:

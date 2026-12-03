@@ -257,4 +257,16 @@
         android:textSize="12sp"
         android:textStyle="bold"
         android:visibility="gone" />
+    <Button
+        android:id="@+id/grid_wallmount_controls"
+        android:layout_width="wrap_content"
+        android:layout_height="48dp"
+        android:layout_gravity="top|end"
+        android:layout_margin="8dp"
+        android:backgroundTint="@color/hp_bg"
+        android:text="@string/wallmount_controls"
+        android:textAllCaps="false"
+        android:textColor="@color/hp_text"
+        android:visibility="gone" />
+
 </FrameLayout>

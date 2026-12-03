@@ -6,6 +6,20 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class GridLayoutPolicyTest {
+
+    @Test
+    fun performanceProfilesSetCapacityAndRotationWrapsPastEmptyPages() {
+        val cameras = (1..12).toList()
+        for (limit in PERFORMANCE_LIMITS) {
+            val page = gridPage(cameras.size, GridLayoutMode.TWELVE, 0, limit)
+            assertEquals(limit, page.size)
+            assertEquals(cameras.take(limit), itemsOnPage(cameras, page))
+        }
+        val page = gridPage(cameras.size, GridLayoutMode.FOUR, 0, 4)
+        assertEquals(2, nextPlayablePage(page, cameras) { it > 8 })
+        assertEquals(0, nextPlayablePage(page.copy(index = 2), cameras) { it <= 4 })
+        assertEquals(null, nextPlayablePage(page, cameras) { it <= 4 })
+    }
     @Test
     fun layoutsUseTheExpectedOrientationGrids() {
         assertEquals(1 to 1, gridSpec(GridLayoutMode.ONE, portrait = false).let { it.columns to it.rows })
@@ -56,7 +70,7 @@ class GridLayoutPolicyTest {
         ).forEach { (layout, cameraCount) ->
             val page = gridPage(cameraCount = cameraCount, layout = layout, requestedIndex = 0)
             assertEquals(1, page.count)
-            assertEquals(minOf(layout.slots, MAX_SIMULTANEOUS_PLAYERS), page.size)
+            assertEquals(minOf(layout.slots, DEFAULT_SIMULTANEOUS_PLAYERS), page.size)
         }
     }
 
@@ -103,7 +117,7 @@ class GridLayoutPolicyTest {
 
     @Test
     fun activePlayerLimitIsSixByDefault() {
-        assertEquals(6, MAX_SIMULTANEOUS_PLAYERS)
+        assertEquals(6, DEFAULT_SIMULTANEOUS_PLAYERS)
         assertEquals(12, MAX_SELECTED_CAMERAS)
     }
 

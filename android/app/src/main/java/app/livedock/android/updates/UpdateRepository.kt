@@ -3,6 +3,7 @@ package app.livedock.android.updates
 import android.content.Context
 import android.os.Build
 import android.os.StatFs
+import app.livedock.android.R
 import app.livedock.android.managed.ManagedAuthException
 import app.livedock.android.managed.ManagedException
 import app.livedock.android.managed.ManagedOfflineException
@@ -73,7 +74,10 @@ internal class UpdateRepository(
                 return if (cachedForRetry.update != null) {
                     cachedForRetry.copy(phase = UpdatePhase.AVAILABLE)
                 } else {
-                    cachedForRetry.copy(phase = UpdatePhase.UP_TO_DATE, message = "Você está usando a versão mais recente.")
+                    cachedForRetry.copy(
+                        phase = UpdatePhase.UP_TO_DATE,
+                        message = context.getString(R.string.update_status_no_reference)
+                    )
                 }
             }
         }
@@ -120,7 +124,7 @@ internal class UpdateRepository(
                 message = if (response.reason == "artifact_unavailable") {
                     "O servidor tem uma versão publicada, mas o arquivo está indisponível."
                 } else {
-                    "Você está usando a versão mais recente."
+                    context.getString(R.string.update_status_no_reference)
                 }
             )
             !available -> UpdateState(

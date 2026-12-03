@@ -86,7 +86,8 @@ internal data class ManagedCatalog(
     val version: String,
     val fetchedAtMillis: Long,
     val cameras: List<ManagedCamera>,
-    val playbackExpiresAt: Long = 0L
+    val playbackExpiresAt: Long = 0L,
+    val protocols: ManagedProtocols = ManagedProtocols()
 ) {
     fun activeById(): Map<String, ManagedCamera> =
         cameras.filter { it.enabled }.associateBy { it.id }

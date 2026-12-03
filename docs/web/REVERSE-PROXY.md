@@ -36,6 +36,25 @@ The Server proxies the MediaMTX HTTP endpoints. Browsers must not reach
 `8888`, `8889` or `9997` directly. WebRTC media uses UDP and does not pass
 through the HTTP reverse proxy.
 
+| Port | Exposure |
+|---|---|
+| `443/tcp` | HTTPS to the reverse proxy for the Web/PWA, managed Android API, HLS and WHEP signaling. |
+| `8189/udp` | WebRTC ICE directly to MediaMTX from authorized client networks. |
+| `8554/tcp` | Cleartext Android RTSP on a trusted LAN or inside the VPN. |
+| `8080/tcp` | LiveDock Server, restricted to loopback or the dedicated proxy segment. |
+| `8888/tcp`, `8889/tcp`, `9997/tcp` | HLS, WHEP and Control API on loopback. |
+
+Managed Android with **HTTPS (HLS)** needs only TCP 443 on the client VLAN.
+Forward `/api/v1/devices/media/hls/` with the `Authorization` header and honor
+`Cache-Control: no-store`. Keep upstream HLS on loopback. A TCP relay for RTSP
+publishes an additional port restricted to the trusted VLAN or VPN.
+
+For separate client VLANs or a VPN, allow only the ports required by those
+clients. Set `webrtcAdditionalHosts` to a MediaMTX address reachable from the
+viewer network when ICE discovery cannot cover it. HLS remains on HTTPS and can
+be selected when routing permits HTTPS only. Carry cleartext RTSP inside the
+trusted segment or encrypted VPN and keep port 8554 away from the Internet.
+
 If the proxy runs on another host, bind the Server to a private interface and
 set `LIVEDOCK_SECURE_COOKIES=true`. Restrict the listener to the proxy network;
 never expose plain HTTP to an untrusted network.
@@ -175,7 +194,26 @@ if you manage certificates locally.
 - Forgetting to restart the Server after changing `server.env`.
 - Putting private hostnames, addresses or certificates in the repository.
 
-## 7. Resumo em português
+## 7. Nginx Proxy Manager setup
+
+Create a Proxy Host for `livedock.example.com`, forward HTTP to the Server on
+private port 8080, provision a valid TLS certificate and enable **Force SSL**.
+Use the forwarding headers from the Nginx example. Forward `/monitor`,
+`/static/`, `/media/hls/` and `/media/whep/` through the same Proxy Host and
+honor `Cache-Control: no-store` on private responses. Route ICE and Android RTSP
+over the trusted network separately.
+
+### Browser installation
+
+Open `/monitor` over HTTPS. Use **Install LiveDock** in the monitor's advanced
+settings or the browser's install menu. On Safari for iPhone and iPad, use
+**Share → Add to Home Screen**. The icon opens the authenticated monitor and
+prompts for login when the session expires. Browser installation and playback
+support are separate. The Web client uses HLS/WebRTC, needs connectivity and
+depends on browser/device decoding. Native RTSP, basic kiosk protection and
+Android's `FLAG_SECURE` are available in the Android app.
+
+## 8. Resumo em português
 
 - Publique somente HTTPS com certificado válido; RTSP e ICE ficam restritos à
   LAN/VPN.
@@ -187,3 +225,15 @@ if you manage certificates locally.
 - WebRTC usa UDP e não passa pelo proxy HTTP.
 - Use `livedock.example.com` como placeholder e mantenha dados reais fora do
   repositório.
+- No **Nginx Proxy Manager**, adicione um Proxy Host para
+  `livedock.example.com`, encaminhe por HTTP para o endereço que o proxy alcança
+  na porta 8080 do Server, emita um certificado válido e ative **Force SSL**.
+  Use os cabeçalhos do exemplo Nginx. Mantenha `/monitor`, `/static/`,
+  `/media/hls/` e `/media/whep/` na mesma origem e respeite `no-store` em
+  respostas privadas. Use `8189/udp` direto para ICE e libere `8554/tcp` apenas
+  nas VLANs confiáveis ou VPN do APP Android.
+
+Para Android gerenciado com **HTTPS (HLS)**, basta a porta HTTPS na VLAN dos
+visualizadores. Encaminhe `/api/v1/devices/media/hls/` com o cabeçalho
+`Authorization` e respeite `Cache-Control: no-store`. O relay RTSP TCP exige
+uma porta adicional restrita à LAN confiável ou VPN.

@@ -20,7 +20,7 @@
   {{if .Data.DeviceSummary.Development}}<div class="update-stat"><span class="update-stat-label">Desenvolvimento</span><strong>{{.Data.DeviceSummary.Development}}</strong></div>{{end}}
   {{if .Data.DeviceSummary.Superseded}}<div class="update-stat"><span class="update-stat-label">Versão superior</span><strong>{{.Data.DeviceSummary.Superseded}}</strong></div>{{end}}
 </div>
-{{if .Data.Recommended}}{{else}}<div class="notice" role="status">Nenhuma versão está publicada. Os dispositivos com telemetria aparecem como “sem versão publicada”; isso não significa ausência de informação do APP.</div>{{end}}
+{{if .Data.Recommended}}{{else}}<div class="notice" role="status">Nenhuma versão está publicada neste canal. O painel indica “Sem referência” para dispositivos com versão informada.</div>{{end}}
 
 <section class="card update-published" aria-labelledby="published-heading">
   <div class="update-section-head">

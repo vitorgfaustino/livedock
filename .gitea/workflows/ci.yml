@@ -6,9 +6,6 @@ on:
   push:
     branches:
       - develop
-      - 'agents/**'
-      - 'feature/**'
-      - 'fix/**'
       - 'main'
       - 'release/beta'
       - 'release/candidates/**'

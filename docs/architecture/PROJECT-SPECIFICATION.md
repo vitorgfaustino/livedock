@@ -256,6 +256,37 @@ O schema, as chaves e as migrações serão definidos na Fase 04.
 - nenhuma telemetria de terceiros;
 - assets locais.
 
+### 6.4 PWA e capacidade de reprodução na BETA.2
+
+O manifesto público da mesma origem instala `/monitor` em modo standalone.
+O HTML, catálogo e mídia passam pelos mesmos endpoints autenticados e pelas
+políticas HTTP de cache do Server. A instalação usa os assets de marca locais
+e dispensa Service Worker. O usuário pode ativar Screen Wake Lock no monitor
+quando houver suporte do navegador.
+
+A capacidade de decodificação é definida pelo perfil escolhido no cliente,
+com seis players por padrão. Layout, seleção e paginação são independentes.
+O Android continua usando o player RTSP nativo para Wallmount e Kiosk básico.
+O PIN local protege ações do operador. A autorização do servidor continua
+vinculada à credencial do dispositivo e ao catálogo autorizado.
+
+---
+
+### 6.5 Política de protocolos e mídia gerenciada
+
+O administrador configura HLS, RTSP e WebRTC no Gateway. A política deixa ao
+menos um transporte para cada cliente. Ao desativar um protocolo, o Server
+bloqueia novas autorizações e registra uma revogação crítica persistente no
+mesmo commit SQLite. A reconciliação encerra somente sessões gerenciadas do
+protocolo afetado. A reativação aguarda confirmação de encerramento.
+
+O Android HLS envia o bearer do dispositivo pela mesma origem HTTPS do
+catálogo. O Server revalida dispositivo, câmera, stream e política em cada
+requisição, incluindo quando a sessão upstream ainda existe no MediaMTX. A
+sessão HLS do MediaMTX usa credencial derivada e cookies mantidos no Server,
+isolados por dispositivo, credencial e path. A fonte Media3 aceita somente
+arquivos autorizados do mesmo path HTTPS e recusa redirecionamentos.
+
 ---
 
 ## 7. LiveDock APP

@@ -394,8 +394,7 @@ class UpdateActivity : AppCompatActivity() {
                 updateCard.visibility = View.VISIBLE
                 versionText.text = getString(
                     R.string.update_version_format,
-                    next.update?.versionName.orEmpty(),
-                    next.update?.versionCode ?: 0L
+                    next.update?.versionName.orEmpty()
                 )
                 sizeText.text = getString(
                     R.string.update_size,
@@ -420,7 +419,7 @@ class UpdateActivity : AppCompatActivity() {
         installedText.text = if (current == null) {
             "—"
         } else {
-            getString(R.string.update_version_format, current.versionName, current.versionCode)
+            getString(R.string.update_version_format, current.versionName)
         }
         channelText.text = getString(R.string.update_channel_default)
     }

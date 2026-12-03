@@ -163,8 +163,8 @@ func (r *Reconciler) scanMedia(ctx context.Context, pending []database.MediaRevo
 	validator := r.sessionValidator
 	r.mu.RUnlock()
 	for _, protocol := range mediaProtocols {
-		if !audit && protocol == "rtspsessions" && !slices.ContainsFunc(pending, func(item database.MediaRevocation) bool {
-			return item.Kind != "web_restart" && item.Kind != "web_grant"
+		if !audit && !slices.ContainsFunc(pending, func(item database.MediaRevocation) bool {
+			return scopeUsesProtocol(item, protocol)
 		}) {
 			continue
 		}
@@ -174,7 +174,7 @@ func (r *Reconciler) scanMedia(ctx context.Context, pending []database.MediaRevo
 		sessions, err := r.client.ListSessions(work, protocol)
 		if err != nil {
 			for i, item := range pending {
-				if protocol != "rtspsessions" || item.Kind != "web_restart" && item.Kind != "web_grant" {
+				if scopeUsesProtocol(item, protocol) {
 					outcomes[i] = "list_failed"
 				}
 			}
@@ -223,8 +223,15 @@ func (r *Reconciler) scanMedia(ctx context.Context, pending []database.MediaRevo
 	}
 }
 
+func scopeUsesProtocol(scope database.MediaRevocation, protocol string) bool {
+	if scope.Kind == "protocol" {
+		return scope.Subject == protocol
+	}
+	return protocol != "rtspsessions" || scope.Kind != "web_restart" && scope.Kind != "web_grant"
+}
+
 func (r *Reconciler) sessionRevoked(ctx context.Context, session Session, scope database.MediaRevocation) (bool, error) {
-	if scope.Kind == "web_grant" {
+	if scope.Kind == "web_grant" || scope.Kind == "protocol" {
 		return true, nil
 	}
 	if !session.Created.IsZero() && !session.Created.Before(scope.Cutoff.Add(time.Millisecond)) {
@@ -264,6 +271,7 @@ func matchingScopes(protocol string, session Session, index map[mediaScope]int) 
 		}
 	}
 	user := strings.TrimSpace(session.User)
+	add("protocol", protocol, "")
 	switch {
 	case strings.HasPrefix(user, "pb_"):
 		if protocol != "rtspsessions" {

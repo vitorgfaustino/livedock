@@ -9,18 +9,22 @@
   <link rel="icon" href="/static/branding/favicon-32.png" sizes="32x32" type="image/png">
   <link rel="icon" href="/static/branding/favicon-192.png" sizes="192x192" type="image/png">
   <link rel="apple-touch-icon" href="/static/branding/apple-touch-icon.png">
+  <link rel="manifest" href="/static/livedock.webmanifest">
   <link rel="stylesheet" href="/static/app.css">
   <script src="/static/web-init.js" defer></script>
   {{if .User.ID}}<script src="/static/nav.js" defer></script>{{end}}
-  {{if eq .BodyClass "monitor-page"}}<link rel="stylesheet" href="/static/monitor.css">{{end}}
+  {{if eq .BodyClass "monitor-page"}}<link rel="stylesheet" href="/static/monitor.css?v=beta.2-final.4">{{end}}
   {{if eq .BodyClass "updates-page"}}<link rel="stylesheet" href="/static/updates.css">{{end}}
-  {{if eq .BodyClass "monitor-page"}}<script src="/static/monitor-pagination.js" defer></script>{{end}}
+  {{if eq .BodyClass "monitor-page"}}<script src="/static/monitor-pagination.js?v=beta.2" defer></script>{{end}}
   {{if eq .BodyClass "monitor-page"}}<script src="/static/monitor-selector.js" defer></script>{{end}}
   {{if ne .BodyClass "monitor-page"}}<script src="/static/htmx.min.js" defer></script>{{end}}
   {{if eq .BodyClass "logs-page"}}<script src="/static/logs.js" defer></script>{{end}}
   {{if eq .BodyClass "monitor-page"}}
   <script src="/static/hls.min.js" defer></script>
-  <script src="/static/monitor.js" defer></script>
+  <script src="/static/monitor-fit.js?v=beta.2-final.4" defer></script>
+  <script src="/static/monitor-order.js?v=beta.2-final.4" defer></script>
+  <script src="/static/monitor.js?v=beta.2-final.4" defer></script>
+  <script src="/static/monitor-install.js" defer></script>
   {{end}}
   {{if eq .BodyClass "cameras-page"}}
   <script src="/static/cameras.js" defer></script>

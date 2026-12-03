@@ -246,7 +246,7 @@ Os limites são independentes:
 | Câmeras cadastradas no Server | sem limite específico da interface |
 | Catálogo autorizado exibido no seletor | todas as câmeras autorizadas |
 | Câmeras selecionadas | todo o catálogo elegível, sem limite fixo da Web |
-| Players simultâneos ativos | até 6 |
+| Players simultâneos ativos | perfil de 2, 4, 6 (padrão), 9 ou 12 |
 | Capacidade visual | layouts 1, 2, 4, 6, 9 e 12 |
 
 O seletor não limita a listagem nem a seleção às primeiras 12 câmeras. Uma
@@ -256,13 +256,22 @@ exibidas** usa apenas os resultados da busca; **Limpar seleção** desmarca tudo
 As câmeras ocultadas pelo filtro continuam selecionadas, e a ordem existente é
 preservada ao acrescentar novas câmeras.
 
-A grade pagina a seleção conforme o layout e o limite de 6 players. Em layouts
+Em **Configurações avançadas**, o padrão é **Automático — acompanhar o layout**.
+Também é possível limitar manualmente a 2, 4, 6, 9 ou 12 câmeras simultâneas.
+O limite manual cria páginas adicionais e é preservado nas próximas visitas;
+o antigo padrão fixo da BETA.1 não é tratado como preferência manual. Em layouts
 maiores, as câmeras excedentes ficam nas páginas seguintes e só iniciam quando
 a página é exibida. A paginação mantém o estado da seleção e da página, aceita
 setas, swipe horizontal e os controles de página. Páginas ocultas não recebem
-tokens nem abrem sessões WHEP/HLS.
+tokens nem abrem sessões WHEP/HLS. A rotação automática aceita de 3 a 600
+segundos (atalhos de 5, 15, 30, 60 e 120), funciona também no layout de uma
+câmera e pausa ao maximizar, abrir PiP, editar a grade ou ocultar a aba.
 
-O refinamento foi validado com catálogos sintéticos de 2, 12, 16, 30, 50 e 100
+**Personalizar grade** permite arrastar câmeras, trocar posições com as setas
+acessíveis, salvar, cancelar e restaurar a ordem padrão. A ordem é persistida
+por identificadores e respeitada após recarregar, mudar layout ou rotacionar.
+
+Na BETA.1, o seletor foi validado com catálogos sintéticos de 2, 12, 16, 30, 50 e 100
 câmeras em harness local isolado, sem cadastrar dezenas de câmeras permanentes
 no DEV. Foram exercitados busca, rolagem até a última câmera, seleção
 individual, seleção em massa, limpeza, preservação da seleção sob filtro,
@@ -271,20 +280,26 @@ paisagem e viewport reduzida. Com 100 selecionadas e layout 12, no máximo 6
 players e 6 sessões de mídia foram abertos; com layout 2, apenas 2. Isso não
 declara suporte a 100 reproduções simultâneas.
 
-Avaliação para a próxima fase:
-
-1. **Layouts maiores, como 16 ou 25:** aumentam a carga de decodificação,
-   reduzem a legibilidade e não têm evidência de desempenho no container de
-   2 vCPU e 2 GiB. Não recomendado sem medição em hardware real.
-2. **Painéis ou decks independentes:** útil para Android TV, quiosque ou
-   operação com muitos monitores, mas pertence a uma fase posterior.
-3. **Aumento do limite de players:** depende de medição de decodificação,
-   rede e memória em dispositivos reais; não foi alterado nesta atividade.
-
 O rodapé Web identifica a versão do Server, o projeto e o repositório, a licença
 Apache-2.0 e o texto **Operação local · sem telemetria externa**. Em inglês, a
 formulação equivalente é **local operation · no external telemetry**. Em telas
 pequenas o rodapé empilha as informações em poucas linhas compactas.
+
+## Instalar o LiveDock Web (PWA)
+
+Abra o monitor por HTTPS. No navegador compatível, use **Instalar LiveDock**
+em **Configurações avançadas** ou a ação de instalação do navegador. No Safari
+para iPhone/iPad, use **Compartilhar → Adicionar à Tela de Início**. O ícone
+abre `/monitor`. Com sessão ativa, a grade é exibida. Uma sessão expirada pede
+novo login. Use **Manter a tela ligada** no monitor quando o navegador oferecer
+Screen Wake Lock. O monitor tenta reativar o bloqueio ao voltar ao primeiro plano.
+
+O PWA usa HLS/WebRTC e exige conexão com o servidor. A decodificação por hardware
+depende do navegador e do dispositivo. O Android nativo oferece RTSP, Wallmount,
+Kiosk básico e a proteção `FLAG_SECURE`. Para esses recursos, use o LiveDock APP.
+A instalação do PWA não comprova reprodução, codecs ou desempenho. O monitor
+usa o manifesto local e as políticas HTTP de cache. Respostas autenticadas e
+mídia privada usam `no-store`. A aplicação opera sem Service Worker.
 
 ## 12. Compatibilidade observada
 

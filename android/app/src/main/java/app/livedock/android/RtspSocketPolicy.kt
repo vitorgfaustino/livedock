@@ -162,6 +162,7 @@ internal class RtspControlInput(input: InputStream, private val reject: () -> No
         val status = RESPONSE_LINE.matchEntire(lines.first())?.groupValues?.get(1)?.toInt() ?: reject()
         if (status in 300..399) reject()
         var bodyLength: Int? = null
+        var sdp = false
         for (line in lines.drop(1)) {
             if (':' !in line || !HEADER_NAME.matches(line.substringBefore(':')) ||
                 line.any { it.isISOControl() && it != '\t' }
@@ -171,8 +172,26 @@ internal class RtspControlInput(input: InputStream, private val reject: () -> No
                 if (bodyLength != null || value == null || value !in 0..262_144) reject()
                 bodyLength = value
             }
+            if (line.startsWith("Content-Type:", ignoreCase = true) &&
+                line.contains("application/sdp", ignoreCase = true)
+            ) sdp = true
         }
-        payloadRemaining = bodyLength ?: 0
+        val length = bodyLength ?: 0
+        if (status == 200 && sdp && length > 0) {
+            val body = ByteArray(length)
+            var offset = 0
+            while (offset < length) {
+                val count = input.read(body, offset, length - offset)
+                if (count < 0) throw EOFException()
+                offset += count
+            }
+            val normalized = normalizeSdpSessionName(String(body, Charsets.UTF_8)).toByteArray(Charsets.UTF_8)
+            val headerText = String(content, 0, content.size - 4, Charsets.UTF_8)
+                .replace(LENGTH_HEADER, "Content-Length: ${normalized.size}")
+            payloadRemaining = 0
+            return headerText.toByteArray(Charsets.UTF_8) + "\r\n\r\n".toByteArray(Charsets.UTF_8) + normalized
+        }
+        payloadRemaining = length
         return content
     }
 

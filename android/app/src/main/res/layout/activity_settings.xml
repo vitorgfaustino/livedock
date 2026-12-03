@@ -1,0 +1,589 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/hp_bg"
+    android:orientation="vertical">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@color/hp_panel"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="4dp"
+        android:paddingTop="6dp"
+        android:paddingEnd="14dp"
+        android:paddingBottom="6dp">
+
+        <ImageButton
+            android:id="@+id/settings_back"
+            android:layout_width="42dp"
+            android:layout_height="42dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/protocol_help_back"
+            android:padding="10dp"
+            android:src="@drawable/ic_arrow_back"
+            app:tint="@color/hp_text" />
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:text="@string/settings_title"
+            android:textColor="@color/hp_text"
+            android:textSize="18sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@color/hp_panel"
+        android:orientation="horizontal"
+        android:paddingStart="8dp"
+        android:paddingEnd="8dp"
+        android:paddingBottom="8dp">
+
+        <Button
+            android:id="@+id/settings_tab_monitoring"
+            android:layout_width="0dp"
+            android:layout_height="44dp"
+            android:layout_marginHorizontal="4dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_settings_tab"
+            android:text="@string/settings_monitoring"
+            android:textColor="@color/hp_muted"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+
+        <Button
+            android:id="@+id/settings_tab_dedicated"
+            android:layout_width="0dp"
+            android:layout_height="44dp"
+            android:layout_marginHorizontal="4dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_settings_tab"
+            android:text="@string/settings_dedicated"
+            android:textColor="@color/hp_muted"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+
+        <Button
+            android:id="@+id/settings_tab_app"
+            android:layout_width="0dp"
+            android:layout_height="44dp"
+            android:layout_marginHorizontal="4dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_settings_tab"
+            android:text="@string/settings_app"
+            android:textColor="@color/hp_muted"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <ScrollView
+        android:id="@+id/settings_scroll_monitoring"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:fillViewport="true">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingStart="16dp"
+            android:paddingTop="16dp"
+            android:paddingEnd="16dp"
+            android:paddingBottom="24dp">
+
+            <Button
+                android:id="@+id/settings_customize"
+                android:layout_width="match_parent"
+                android:layout_height="52dp"
+                android:background="@drawable/bg_managed_card"
+                android:text="@string/customize_grid_title"
+                android:textColor="@color/hp_text" />
+
+            <TextView
+                style="@style/SettingsSectionTitle"
+                android:text="@string/grid_rotation" />
+
+            <CheckBox
+                android:id="@+id/settings_rotation_enabled"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:text="@string/grid_rotation_enable" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_managed_card"
+                android:orientation="vertical"
+                android:padding="12dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <EditText
+                        android:id="@+id/settings_rotation_input"
+                        android:layout_width="88dp"
+                        android:layout_height="48dp"
+                        android:autofillHints="none"
+                        android:hint="@string/grid_rotation_seconds"
+                        android:inputType="number"
+                        android:maxLength="3" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="8dp"
+                        android:text="@string/grid_rotation_unit"
+                        android:textColor="@color/hp_muted"
+                        android:textSize="12sp" />
+                </LinearLayout>
+
+                <HorizontalScrollView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:scrollbars="none">
+
+                    <LinearLayout
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal">
+
+                        <Button
+                            android:id="@+id/settings_rotation_5"
+                            android:layout_width="52dp"
+                            android:layout_height="40dp"
+                            android:layout_marginEnd="6dp"
+                            android:background="@drawable/bg_settings_chip"
+                            android:text="5s"
+                            android:textColor="@color/hp_muted"
+                            android:textSize="12sp" />
+
+                        <Button
+                            android:id="@+id/settings_rotation_15"
+                            android:layout_width="52dp"
+                            android:layout_height="40dp"
+                            android:layout_marginEnd="6dp"
+                            android:background="@drawable/bg_settings_chip"
+                            android:text="15s"
+                            android:textColor="@color/hp_muted"
+                            android:textSize="12sp" />
+
+                        <Button
+                            android:id="@+id/settings_rotation_30"
+                            android:layout_width="52dp"
+                            android:layout_height="40dp"
+                            android:layout_marginEnd="6dp"
+                            android:background="@drawable/bg_settings_chip"
+                            android:text="30s"
+                            android:textColor="@color/hp_muted"
+                            android:textSize="12sp" />
+
+                        <Button
+                            android:id="@+id/settings_rotation_60"
+                            android:layout_width="52dp"
+                            android:layout_height="40dp"
+                            android:layout_marginEnd="6dp"
+                            android:background="@drawable/bg_settings_chip"
+                            android:text="60s"
+                            android:textColor="@color/hp_muted"
+                            android:textSize="12sp" />
+
+                        <Button
+                            android:id="@+id/settings_rotation_120"
+                            android:layout_width="52dp"
+                            android:layout_height="40dp"
+                            android:background="@drawable/bg_settings_chip"
+                            android:text="120s"
+                            android:textColor="@color/hp_muted"
+                            android:textSize="12sp" />
+                    </LinearLayout>
+                </HorizontalScrollView>
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:text="@string/grid_rotation_hint"
+                    android:textColor="@color/hp_muted"
+                    android:textSize="11sp" />
+            </LinearLayout>
+
+            <TextView
+                style="@style/SettingsSectionTitle"
+                android:text="@string/grid_performance" />
+
+            <Spinner
+                android:id="@+id/settings_performance"
+                android:layout_width="match_parent"
+                android:layout_height="52dp"
+                android:background="@drawable/bg_managed_card"
+                android:paddingHorizontal="12dp" />
+
+            <TextView
+                style="@style/SettingsSectionTitle"
+                android:text="@string/managed_transport_title" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_managed_card"
+                android:orientation="vertical"
+                android:padding="8dp">
+
+                <RadioGroup
+                    android:id="@+id/settings_protocol_group"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
+
+                    <RadioButton
+                        android:id="@+id/settings_protocol_hls"
+                        android:layout_width="match_parent"
+                        android:layout_height="48dp"
+                        android:paddingHorizontal="8dp"
+                        android:text="@string/managed_transport_hls" />
+
+                    <RadioButton
+                        android:id="@+id/settings_protocol_rtsp"
+                        android:layout_width="match_parent"
+                        android:layout_height="48dp"
+                        android:paddingHorizontal="8dp"
+                        android:text="@string/managed_transport_rtsp" />
+                </RadioGroup>
+            </LinearLayout>
+
+            <Button
+                android:id="@+id/settings_protocol_help"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:layout_marginTop="8dp"
+                android:background="?attr/selectableItemBackground"
+                android:text="@string/managed_transport_info"
+                android:textColor="@color/hp_accent" />
+        </LinearLayout>
+    </ScrollView>
+
+    <ScrollView
+        android:id="@+id/settings_scroll_dedicated"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:fillViewport="true"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingStart="16dp"
+            android:paddingTop="16dp"
+            android:paddingEnd="16dp"
+            android:paddingBottom="24dp">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/settings_dedicated_intro"
+                android:textColor="@color/hp_muted"
+                android:textSize="12sp" />
+
+            <TextView
+                style="@style/SettingsSectionTitle"
+                android:text="@string/wallmount_section" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_managed_card"
+                android:orientation="vertical"
+                android:padding="8dp">
+
+                <CheckBox
+                    android:id="@+id/settings_wallmount_enabled"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:paddingHorizontal="8dp"
+                    android:text="@string/wallmount_enabled" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingHorizontal="8dp"
+                    android:paddingBottom="8dp"
+                    android:text="@string/wallmount_section_hint"
+                    android:textColor="@color/hp_muted"
+                    android:textSize="11sp" />
+            </LinearLayout>
+
+            <TextView
+                style="@style/SettingsSectionTitle"
+                android:text="@string/settings_wallmount_behavior" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_managed_card"
+                android:orientation="vertical"
+                android:padding="8dp">
+
+                <CheckBox
+                    android:id="@+id/settings_wallmount_selection"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:paddingHorizontal="8dp"
+                    android:text="@string/wallmount_selection" />
+
+                <CheckBox
+                    android:id="@+id/settings_wallmount_layout"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:paddingHorizontal="8dp"
+                    android:text="@string/wallmount_layout" />
+
+                <CheckBox
+                    android:id="@+id/settings_wallmount_screen"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:paddingHorizontal="8dp"
+                    android:text="@string/wallmount_screen" />
+
+                <CheckBox
+                    android:id="@+id/settings_wallmount_hide"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:paddingHorizontal="8dp"
+                    android:text="@string/wallmount_hide" />
+
+                <CheckBox
+                    android:id="@+id/settings_wallmount_lock"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:paddingHorizontal="8dp"
+                    android:text="@string/wallmount_lock" />
+
+                <CheckBox
+                    android:id="@+id/settings_wallmount_maximize"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:paddingHorizontal="8dp"
+                    android:text="@string/wallmount_maximize" />
+            </LinearLayout>
+
+            <TextView
+                style="@style/SettingsSectionTitle"
+                android:text="@string/wallmount_pin_section" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_managed_card"
+                android:orientation="vertical"
+                android:padding="12dp">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingHorizontal="4dp"
+                    android:text="@string/wallmount_pin_section_hint"
+                    android:textColor="@color/hp_muted"
+                    android:textSize="11sp" />
+
+                <Button
+                    android:id="@+id/settings_wallmount_pin"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:layout_marginTop="8dp"
+                    android:background="@drawable/bg_managed_input"
+                    android:text="@string/kiosk_pin_title"
+                    android:textColor="@color/hp_text" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:paddingHorizontal="4dp"
+                    android:text="@string/wallmount_unlock_label"
+                    android:textColor="@color/hp_text"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+
+                <Spinner
+                    android:id="@+id/settings_wallmount_unlock"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingHorizontal="4dp"
+                    android:text="@string/wallmount_unlock_hint"
+                    android:textColor="@color/hp_muted"
+                    android:textSize="11sp" />
+            </LinearLayout>
+
+            <TextView
+                style="@style/SettingsSectionTitle"
+                android:text="@string/wallmount_pinning_section" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_managed_card"
+                android:orientation="vertical"
+                android:padding="12dp">
+
+                <CheckBox
+                    android:id="@+id/settings_wallmount_pin_screen"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:paddingHorizontal="4dp"
+                    android:text="@string/wallmount_pin_screen"
+                    android:textColor="@color/hp_text"
+                    android:textSize="13sp" />
+
+                <TextView
+                    android:id="@+id/settings_pinning_status"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingHorizontal="4dp"
+                    android:paddingBottom="8dp"
+                    android:text="@string/kiosk_pinning_inactive"
+                    android:textColor="@color/hp_muted"
+                    android:textSize="11sp" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/kiosk_pin_screen_explanation"
+                    android:textColor="@color/hp_muted"
+                    android:textSize="11sp" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:text="@string/kiosk_pin_vs_pinning"
+                    android:textColor="@color/hp_muted"
+                    android:textSize="11sp" />
+            </LinearLayout>
+        </LinearLayout>
+    </ScrollView>
+    <ScrollView
+        android:id="@+id/settings_scroll_app"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:fillViewport="true"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingStart="16dp"
+            android:paddingTop="16dp"
+            android:paddingEnd="16dp"
+            android:paddingBottom="24dp">
+
+            <TextView
+                android:id="@+id/settings_version"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textColor="@color/hp_text"
+                android:textSize="15sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:text="@string/settings_version_hint"
+                android:textColor="@color/hp_muted"
+                android:textSize="11sp" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:background="@drawable/bg_managed_card"
+                android:orientation="vertical">
+
+                <include
+                    android:id="@+id/settings_updates"
+                    layout="@layout/item_settings_link" />
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="1dp"
+                    android:layout_marginStart="54dp"
+                    android:background="@color/hp_line" />
+
+                <include
+                    android:id="@+id/settings_help"
+                    layout="@layout/item_settings_link" />
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="1dp"
+                    android:layout_marginStart="54dp"
+                    android:background="@color/hp_line" />
+
+                <include
+                    android:id="@+id/settings_about"
+                    layout="@layout/item_settings_link" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/settings_technical_toggle"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:layout_marginTop="16dp"
+                android:background="?attr/selectableItemBackground"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingHorizontal="4dp">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/settings_technical_toggle"
+                    android:textColor="@color/hp_muted"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+
+                <ImageView
+                    android:id="@+id/settings_technical_chevron"
+                    android:layout_width="18dp"
+                    android:layout_height="18dp"
+                    android:contentDescription="@null"
+                    android:src="@drawable/ic_chevron_down"
+                    app:tint="@color/hp_muted" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/settings_technical"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_managed_card"
+                android:padding="14dp"
+                android:textColor="@color/hp_muted"
+                android:textSize="12sp"
+                android:visibility="gone" />
+        </LinearLayout>
+    </ScrollView>
+</LinearLayout>

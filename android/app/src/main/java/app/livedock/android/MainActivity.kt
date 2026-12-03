@@ -45,7 +45,9 @@ import app.livedock.android.managed.ManagedException
 import app.livedock.android.managed.ManagedOfflineException
 import app.livedock.android.managed.ManagedPlaybackRemovedException
 import app.livedock.android.managed.ManagedRepository
-import app.livedock.android.managed.ManagedStream
+import app.livedock.android.managed.ManagedPlayback
+import app.livedock.android.managed.ManagedProtocolUnavailableException
+import app.livedock.android.managed.ManagedTransport
 import app.livedock.android.standalone.SourceConnection
 import app.livedock.android.standalone.SourceRole
 import app.livedock.android.standalone.StandaloneRepository
@@ -125,10 +127,10 @@ class MainActivity : AppCompatActivity() {
 
     private class CameraPlayback(
         val name: String,
-        val sessions: Map<StreamProfile, RtspSession>
+        val sessions: Map<StreamProfile, PlaybackSource>
     ) {
         fun availableProfiles(): Set<StreamProfile> = sessions.keys
-        fun session(profile: StreamProfile?): RtspSession? = profile?.let { sessions[it] }
+        fun session(profile: StreamProfile?): PlaybackSource? = profile?.let { sessions[it] }
     }
 
     private var managedMode = false
@@ -298,7 +300,7 @@ class MainActivity : AppCompatActivity() {
                 MENU_STOP -> stopPlayback(userInitiated = true)
                 MENU_STATS -> toggleIndividualStats()
                 MENU_VOLUME -> showVolumeDialog()
-                MENU_ABOUT -> AboutDialog.show(this)
+                MENU_ABOUT -> startActivity(android.content.Intent(this, AboutActivity::class.java))
             }
             true
         }
@@ -335,28 +337,12 @@ class MainActivity : AppCompatActivity() {
         catalogExecutor.execute {
             val loaded = runCatching {
                 val repository = ManagedRepository(this)
-                val snapshot = repository.syncOrCached()
+                val transport = ManagedTransport.load(this)
+                val snapshot = if (transport == ManagedTransport.HLS) repository.sync() else repository.syncOrCached()
                 val camera = snapshot.catalog.cameras.firstOrNull { it.id == cameraId && it.enabled }
                     ?: throw ManagedPlaybackRemovedException(getString(R.string.managed_playback_removed))
-                val credentials = RtspCredentials(
-                    snapshot.session.playbackUsername,
-                    snapshot.session.playbackPassword
-                )
-                fun sessionFor(stream: ManagedStream?): RtspSession? {
-                    if (stream == null) return null
-                    val parsed = runCatching { RtspEndpoint.parse(stream.endpoint) }.getOrNull()
-                        ?: return null
-                    if (parsed.endpoint.scheme != "rtsp" || parsed.credentials != null) return null
-                    return RtspSession(parsed.endpoint, credentials)
-                }
-                val main = sessionFor(camera.main)
-                val sub = sessionFor(camera.sub)
-                val legacy = if (camera.main == null && camera.sub == null) {
-                    sessionFor(ManagedStream(camera.path, camera.endpoint))
-                } else {
-                    null
-                }
-                val sessions = profileSessions(main ?: legacy, sub)
+                val managed = ManagedPlayback(repository, snapshot, transport)
+                val sessions = profileSessions(managed.primary(camera), managed.source(camera.sub))
                 if (sessions.isEmpty()) {
                     throw ManagedPlaybackRemovedException(getString(R.string.managed_missing_camera))
                 }
@@ -369,7 +355,7 @@ class MainActivity : AppCompatActivity() {
                     .onFailure { error ->
                         if ((error is ManagedAuthException &&
                                 ManagedAuthPolicy.sessionLost(error.code)) ||
-                            error is ManagedPlaybackRemovedException
+                            error is ManagedPlaybackRemovedException || error is ManagedProtocolUnavailableException
                         ) {
                             stopPlayback(userInitiated = true)
                         }
@@ -380,10 +366,10 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun profileSessions(
-        main: RtspSession?,
-        sub: RtspSession?
-    ): Map<StreamProfile, RtspSession> {
-        val sessions = linkedMapOf<StreamProfile, RtspSession>()
+        main: PlaybackSource?,
+        sub: PlaybackSource?
+    ): Map<StreamProfile, PlaybackSource> {
+        val sessions = linkedMapOf<StreamProfile, PlaybackSource>()
         if (main != null) sessions[StreamProfile.MAIN] = main
         if (sub != null && (main == null || !sub.sameSource(main))) {
             sessions[StreamProfile.SUB] = sub
@@ -1071,7 +1057,7 @@ class MainActivity : AppCompatActivity() {
                     managedRefreshUsed = true
                     releasePlayer()
                     status("Credencial de reprodução expirada; renovando uma vez…")
-                    appendLog("RTSP rejeitou a credencial gerenciada; sincronizando uma vez.")
+                    appendLog("O servidor rejeitou a credencial gerenciada; sincronizando uma vez.")
                     handler.postDelayed({
                         if (!userStopped && isForeground) loadManagedPlayback()
                     }, 1_000L)

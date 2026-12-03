@@ -78,9 +78,10 @@ câmera ou a grade.
 - Câmeras removidas, desativadas ou não autorizadas saem da seleção efetiva
   quando o catálogo é atualizado; as demais são preservadas, sem substituição
   automática e sem abrir uma grade vazia.
-- A capacidade visual do layout é separada dos players ativos. O limite seguro
-  atual é de 6 players simultâneos. Layouts de 9 e 12 posições mostram todas as
-  posições, mas paginam até 6 câmeras por página. Quando há mais de uma página,
+- A capacidade visual do layout é separada dos players ativos. Em **Configurações**,
+  escolha Econômico (2), Leve (4), Equilibrado (6, padrão), Desempenho (9) ou
+  Avançado (12). O limite por página é o menor valor entre perfil e layout.
+  Quando há mais de uma página,
   setas laterais de 56 dp e um indicador `1 de 4` aparecem sobre a grade; no
   fullscreen eles acompanham os controles transitórios. As setas ficam
   desabilitadas na primeira/última página e os controles somem quando há uma só
@@ -191,7 +192,7 @@ Keystore.
 - O catálogo também sincroniza ao abrir/retornar e a cada 60 segundos enquanto o
   modo gerenciado está ativo.
 - **Abrir** reproduz uma câmera; as caixas de seleção permitem a grade de até 12
-  câmeras, com o mesmo limite de 6 players ativos e paginação descrito acima.
+  câmeras, com o perfil de desempenho e a paginação descritos acima.
 - **Abrir grade** é a ação principal da tela; o botão mostra a quantidade
   selecionada.
 - Se o servidor remover uma permissão ou desativar uma câmera, o player afetado é
@@ -200,8 +201,17 @@ Keystore.
   retorna ao Standalone. O catálogo Standalone não é alterado.
 - Se o dispositivo for revogado no servidor, o APP volta à tela de conexão.
 
-O modo gerenciado exige HTTPS com certificado válido. Não há opção de HTTP. O
-RTSP continua sem TLS e deve operar apenas em LAN confiável ou VPN.
+O modo gerenciado exige HTTPS com certificado válido. Em **Servidor → menu →
+Conexão de vídeo**, escolha **HTTPS (HLS)** para usar somente a porta HTTPS
+ou **RTSP (TCP)** para usar também a porta de mídia do gateway. **Entenda as
+diferenças** descreve latência, firewall, VPN e proxies. A escolha é salva por
+instalação. O padrão segue em RTSP até homologar o novo transporte. A troca
+para RTSP exige seleção explícita. RTSP convencional trafega em texto claro,
+portanto use LAN confiável ou VPN. Standalone usa RTSP direto.
+
+O Server revalida cada playlist e segmento HLS. O APP usa reprodução nativa,
+mantém MAIN/SUB e libera os players ocultos. Segmentos já recebidos podem
+continuar no buffer por um curto período após o bloqueio de novos segmentos.
 
 ## Sobre e privacidade
 
@@ -214,13 +224,27 @@ publicação pública autorizada.
 As telas de conexão, reprodução individual e grade mantêm `FLAG_SECURE`. As
 estatísticas opcionais não exibem URLs, usuários, senhas ou tokens.
 
-## Preparação para Kiosk
+## Wallmount e Kiosk básico
 
-As preferências de layout, orientação, fullscreen e indicadores são persistidas
-separadamente das credenciais e podem ser reutilizadas pelo futuro Kiosk Mode.
-A grade também aceita o extra de inicialização `start_fullscreen`. Esta etapa
-não registra launcher, receiver de boot, Device Admin, Lock Task ou PIN; esses
-recursos pertencem à Alpha.4A.
+Abra a grade e selecione **Configurações da grade → Wallmount**. Para abrir a
+última grade ao iniciar o APP, habilite a abertura automática e a restauração
+da seleção. O modo gerenciado sincroniza o catálogo antes de reproduzir. A
+grade usa tela cheia. Para definir orientação, nomes, indicadores, perfil ou
+rotação, use as opções da própria grade. A rotação aceita 15, 30, 60 ou 120
+segundos e pausa ao maximizar ou sair do primeiro plano.
+
+Com o bloqueio ativo, toque em **Controles do Wallmount**. O PIN opcional
+protege a saída, as configurações, o layout e a desconexão gerenciada. Configure
+primeiro o bloqueio de tela do Android e escolha um PIN de 6 a 12 dígitos. Após
+cinco erros, aguarde 30 segundos. Se esquecer o PIN, toque em **Recuperar** e
+confirme o bloqueio de tela do Android para remover o PIN e criar outro.
+Limpar dados do LiveDock pelo Android é último recurso e apaga dados locais.
+
+**Fixar tela** usa a confirmação do Android quando disponível. Desafixe pelo
+gesto ou pelos botões indicados pelo sistema antes de sair. Esse Kiosk básico
+protege contra toques acidentais. A gestão corporativa do sistema exige
+provisionamento à parte. Após reiniciar o tablet, desbloqueie e abra o APP para
+retomar a configuração. A abertura da grade ocorre dentro do APP já iniciado.
 
 ## Limites desta fase
 
@@ -229,10 +253,9 @@ recursos pertencem à Alpha.4A.
 - A recuperação do perfil preferido ocorre após estabilidade e pode causar uma
   breve interrupção quando ele ainda está indisponível; há cooldown para evitar
   oscilação.
-- Layouts de 1, 2, 4, 6, 9 e 12 posições. O limite seguro atual é de 6 players
-  ativos por vez; layouts 9 e 12 usam paginação. A capacidade real depende do
-  dispositivo, da rede e do codec; o layout não é uma homologação universal de
-  9 ou 12 decodificadores simultâneos.
+- Layouts de 1, 2, 4, 6, 9 e 12 posições. Use até seis players por padrão.
+  A capacidade real depende do dispositivo, da rede e do codec. Reduza o
+  perfil se observar instabilidade.
 - Ao voltar do segundo plano, a grade retoma a página atual e restaura a câmera
   maximizada quando a sessão, a autorização e a escolha do usuário continuam
   válidas. Uma parada explícita ou uma revogação não reinicia a reprodução.

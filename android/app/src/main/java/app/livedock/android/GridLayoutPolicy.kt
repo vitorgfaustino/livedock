@@ -1,13 +1,12 @@
 package app.livedock.android
 
-/**
- * Grid layouts are visual capacities, not a promise that every position can
- * decode at the same time. The current safe limit is six simultaneous players,
- * the maximum observed in the Alpha.3A/Phase 01E evidence. Layouts 9 and 12
- * therefore use pages of six players instead of opening nine or twelve decoders.
- */
 internal const val MAX_SELECTED_CAMERAS = 12
-internal const val MAX_SIMULTANEOUS_PLAYERS = 6
+internal const val DEFAULT_SIMULTANEOUS_PLAYERS = 6
+internal val PERFORMANCE_LIMITS = listOf(2, 4, DEFAULT_SIMULTANEOUS_PLAYERS, 9, 12)
+internal val PAGE_ROTATION_SECONDS = listOf(0, 5, 15, 30, 60, 120)
+internal const val MIN_ROTATION_SECONDS = 3
+internal const val MAX_ROTATION_SECONDS = 600
+internal const val DEFAULT_ROTATION_SECONDS = 30
 
 internal enum class GridLayoutMode(val slots: Int) {
     ONE(1),
@@ -26,7 +25,7 @@ internal data class GridSpec(
     val layout: GridLayoutMode,
     val columns: Int,
     val rows: Int,
-    val activeLimit: Int = MAX_SIMULTANEOUS_PLAYERS
+    val activeLimit: Int = DEFAULT_SIMULTANEOUS_PLAYERS
 ) {
     val capacity: Int get() = layout.slots
     val pageSize: Int get() = minOf(capacity, activeLimit.coerceAtLeast(1))
@@ -35,7 +34,7 @@ internal data class GridSpec(
 internal fun gridSpec(
     layout: GridLayoutMode,
     portrait: Boolean,
-    activeLimit: Int = MAX_SIMULTANEOUS_PLAYERS
+    activeLimit: Int = DEFAULT_SIMULTANEOUS_PLAYERS
 ): GridSpec = when (layout) {
     GridLayoutMode.ONE -> GridSpec(layout, 1, 1, activeLimit)
     GridLayoutMode.TWO -> if (portrait) {
@@ -80,7 +79,7 @@ internal fun gridPage(
     cameraCount: Int,
     layout: GridLayoutMode,
     requestedIndex: Int,
-    activeLimit: Int = MAX_SIMULTANEOUS_PLAYERS
+    activeLimit: Int = DEFAULT_SIMULTANEOUS_PLAYERS
 ): GridPage {
     val size = minOf(layout.slots, activeLimit.coerceAtLeast(1))
     val count = if (cameraCount <= 0) 1 else (cameraCount + size - 1) / size
@@ -89,6 +88,11 @@ internal fun gridPage(
 
 internal fun <T> itemsOnPage(items: List<T>, page: GridPage): List<T> =
     items.drop(page.startPosition).take(page.size)
+
+internal fun <T> nextPlayablePage(page: GridPage, items: List<T>, playable: (T) -> Boolean): Int? =
+    (1 until page.count).asSequence()
+        .map { (page.index + it) % page.count }
+        .firstOrNull { target -> itemsOnPage(items, page.copy(index = target)).any(playable) }
 
 internal fun layoutLabel(layout: GridLayoutMode): String = when (layout) {
     GridLayoutMode.ONE -> "1 câmera"
