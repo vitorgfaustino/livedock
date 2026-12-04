@@ -18,7 +18,11 @@ snapshot cleanup, migration tooling and historical evidence.
 
 ## [Unreleased]
 
-### 0.1.0-beta.2 candidate
+## [0.1.0-beta.2] - 2026-12-04
+
+Beta release. Server, Web and Android report `0.1.0-beta.2`; Android
+VersionCode is 5. Native profile only: Server and native bundles for Linux
+AMD64/ARM64, SBOMs, signed Android APK, release manifest and checksums.
 
 - Added playback profiles of 2, 4, 6, 9 and 12 concurrent players and optional
   page rotation to Web and Android. Existing installations default to six.

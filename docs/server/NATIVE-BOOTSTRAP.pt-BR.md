@@ -10,7 +10,7 @@ o hardening e o isolamento das units existentes; uma amostra Ubuntu 26.10
 AMD64 em LXC está registrada na homologação Alpha.3F, e outras configurações
 de LXC continuam não validadas. Consulte os
 [requisitos](../REQUIREMENTS.pt-BR.md) para as combinações testadas. A versão
-`0.1.0-beta.1` está publicada no GitHub e este guia descreve a instalação a
+`0.1.0-beta.2` está publicada no GitHub e este guia descreve a instalação a
 partir dos artefatos públicos.
 
 ## Requisitos
@@ -108,7 +108,7 @@ release pública:
 
 ```bash
 sudo /usr/local/lib/livedock-bootstrap/livedock-install --check
-sudo /usr/local/lib/livedock-bootstrap/livedock-install --release 0.1.0-beta.1
+sudo /usr/local/lib/livedock-bootstrap/livedock-install --release 0.1.0-beta.2
 ```
 
 O instalador seleciona a tag exata, baixa o conjunto assinado e confere
@@ -120,7 +120,7 @@ limitação de confiança inicial estão em
 Opcionalmente, `--dry-run` mostra o plano sem instalar:
 
 ```bash
-sudo /usr/local/lib/livedock-bootstrap/livedock-install --release 0.1.0-beta.1 --dry-run
+sudo /usr/local/lib/livedock-bootstrap/livedock-install --release 0.1.0-beta.2 --dry-run
 ```
 
 ### Instalação a partir de um conjunto offline

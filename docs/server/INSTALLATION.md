@@ -320,7 +320,7 @@ configuration error.
 
 ## 11. Beta limitations
 
-- The official Beta `0.1.0-beta.1` is published, with a signed APK and a signed
+- The official Beta `0.1.0-beta.2` is published, with a signed APK and a signed
   Server manifest. There is no stable release and no independent security
   audit.
 - Physical installation, service health checks and physical Android acceptance

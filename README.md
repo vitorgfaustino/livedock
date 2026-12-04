@@ -4,7 +4,7 @@
 Suas câmeras. Seus dispositivos. Sua infraestrutura.
 
 [![Licença](https://img.shields.io/badge/licen%C3%A7a-Apache--2.0-00CC66?style=flat-square)](LICENSE)
-[![Versão](https://img.shields.io/badge/vers%C3%A3o-0.1.0--beta.1-2A3640?style=flat-square)](https://github.com/vitorgfaustino/livedock/releases/tag/v0.1.0-beta.1)
+[![Versão](https://img.shields.io/badge/vers%C3%A3o-0.1.0--beta.2-2A3640?style=flat-square)](https://github.com/vitorgfaustino/livedock/releases/tag/v0.1.0-beta.2)
 [![Servidor](https://img.shields.io/badge/servidor-Linux-2A3640?style=flat-square)](docs/server/NATIVE-BOOTSTRAP.pt-BR.md)
 [![Clientes](https://img.shields.io/badge/clientes-Android%20%7C%20Web-22B8CF?style=flat-square)](docs/compatibility/DEVICES.md)
 
@@ -15,8 +15,8 @@ O LiveDock reúne suas câmeras em um só lugar e entrega o vídeo aos dispositi
 que você já usa. Ele roda no seu próprio hardware, mantém as credenciais na sua
 rede e não exige conta em nuvem, telemetria ou transcodificação no servidor.
 
-**Versão atual: `0.1.0-beta.1`** — primeira release oficial, publicada em
-[Releases](https://github.com/vitorgfaustino/livedock/releases/tag/v0.1.0-beta.1).
+**Versão atual: `0.1.0-beta.2`** — release Beta publicada em
+[Releases](https://github.com/vitorgfaustino/livedock/releases/tag/v0.1.0-beta.2).
 
 ## O que você ganha
 
@@ -50,7 +50,7 @@ rede e não exige conta em nuvem, telemetria ou transcodificação no servidor.
 mesmo perfil de 2 Mbps e não representa economia universal de banda. Os limites
 de conexão da própria câmera continuam valendo.
 
-### Protocolos na candidata BETA.2
+### Protocolos na BETA.2
 
 O LiveDock centraliza o acesso aos streams. Câmeras e NVRs podem ser origens
 diretas. go2rtc e Frigate são integrações opcionais. Visualizadores gerenciados
@@ -89,7 +89,10 @@ utilitários de sistema do Debian/Ubuntu. AMD64 é a arquitetura validada; ARM64
 tem build e evidência de instalação, mas ainda não tem homologação física. Não é
 necessário Go, Java, Docker, Node.js ou GPU no servidor.
 
-Substitua `amd64` por `arm64` em todos os comandos para servidores ARM64.
+Substitua `amd64` por `arm64` nos nomes de arquivo para servidores ARM64. O
+anchor de integridade do `SHA256SUMS` é diferente por arquitetura: use
+`161d1050616a4d11b00f78d3044ebe91c5a56332e4a83faaaaccd3eaa28dad63` para AMD64 e
+`383c6999d4304e778c692af4a85924b3b72d329b51aa087af7c6e31974ada840` para ARM64.
 Copie o bloco inteiro em um único shell: o `set -euo pipefail` interrompe a
 sequência na primeira falha de download, extração, checksum, provisionamento ou
 verificação, e nada é instalado.
@@ -98,12 +101,12 @@ verificação, e nada é instalado.
 set -euo pipefail
 
 # 1. Baixar e extrair o instalador
-curl -fLO https://github.com/vitorgfaustino/livedock/releases/download/v0.1.0-beta.1/livedock-bootstrap-amd64-0.1.0-beta.1.tar.gz
-tar -xzf livedock-bootstrap-amd64-0.1.0-beta.1.tar.gz
-cd livedock-bootstrap-amd64-0.1.0-beta.1
+curl -fLO https://github.com/vitorgfaustino/livedock/releases/download/v0.1.0-beta.2/livedock-bootstrap-amd64-0.1.0-beta.2.tar.gz
+tar -xzf livedock-bootstrap-amd64-0.1.0-beta.2.tar.gz
+cd livedock-bootstrap-amd64-0.1.0-beta.2
 
 # 2. Verificar a integridade do instalador
-export BOOTSTRAP_SHA256="f6ce353087affd59c206eefa1a51611cc5626c28b4af94bacb5823bc9e16af81"
+export BOOTSTRAP_SHA256="161d1050616a4d11b00f78d3044ebe91c5a56332e4a83faaaaccd3eaa28dad63"
 printf '%s  SHA256SUMS\n' "$BOOTSTRAP_SHA256" | sha256sum --check --strict
 sha256sum --check --strict SHA256SUMS
 
@@ -117,7 +120,7 @@ sudo chmod -R go-w /usr/local/lib/livedock-bootstrap
 
 # 4. Instalar a release pública
 sudo /usr/local/lib/livedock-bootstrap/livedock-install --check
-sudo /usr/local/lib/livedock-bootstrap/livedock-install --release 0.1.0-beta.1
+sudo /usr/local/lib/livedock-bootstrap/livedock-install --release 0.1.0-beta.2
 ```
 
 O instalador baixa a release exata, confere a assinatura Ed25519, a chave
@@ -140,11 +143,12 @@ Guia completo: [instalação nativa](docs/server/NATIVE-BOOTSTRAP.pt-BR.md) ·
 
 ## Aplicativo Android
 
-Baixe `livedock-app-0.1.0-beta.1-release.apk` na
-[release](https://github.com/vitorgfaustino/livedock/releases/tag/v0.1.0-beta.1)
+Baixe `livedock-app-0.1.0-beta.2-release.apk` na
+[release](https://github.com/vitorgfaustino/livedock/releases/tag/v0.1.0-beta.2)
 e instale em Android 12 ou superior. O APK é `app.livedock.android`,
-versionCode 4, assinado com APK Signature Scheme v3. SHA-256 esperado do
-certificado:
+versionCode 5, assinado com APK Signature Scheme v3. SHA-256 esperado do APK:
+`a4fd07ca18793f15554c849dc5eaba50b27eaee7c83d0057ade2bd85b15e5491`.
+SHA-256 esperado do certificado:
 `ce48ca3574bc1aee866d6016c4915afde8fe53dbc659150817d766bfac36a17b`.
 
 ## Requisitos recomendados
@@ -174,8 +178,8 @@ LAN confiável ou VPN. Detalhes em
   (chave `livedock-server-release-2026`) e verificado pelo instalador. A chave
   pública e o fingerprint acompanham o instalador.
 
-A autenticação independente do próprio instalador é uma limitação conhecida da
-BETA.1, com proposta de correção documentada em
+A autenticação independente do próprio instalador é uma limitação conhecida
+desde a BETA.1, com proposta de correção documentada em
 [BOOTSTRAP-TRUST](docs/server/BOOTSTRAP-TRUST.md).
 
 ## Documentação

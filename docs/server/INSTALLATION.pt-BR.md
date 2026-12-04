@@ -450,8 +450,8 @@ Falhas comuns:
 ## 12. Limitações da Beta
 
 - RTSP permanece em texto claro.
-- O APK oficial `0.1.0-beta.1` está assinado e publicado. Artefatos Alpha
-  preservados mantêm suas assinaturas históricas.
+- O APK oficial `0.1.0-beta.2` (versionCode 5) está assinado e publicado.
+  Artefatos Alpha preservados mantêm suas assinaturas históricas.
 - A identidade Android definitiva existe; a chave pública e o pin Ed25519 do
   Server estão registrados, e a chave privada permanece offline e criptografada.
 - Instalação física, checagens de saúde dos serviços e aceitação física do
